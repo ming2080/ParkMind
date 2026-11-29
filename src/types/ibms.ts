@@ -417,3 +417,32 @@ export interface PerimeterAlarmSummary {
   handledCount: number;  // 已处理数
   unhandledCount: number; // 未处理数
 }
+
+// 温度异常告警列表项（环境告警-温度异常页表格行）
+export interface TemperatureAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '温度异常告警';  // 告警类型
+  deviceName: string;    // 设备名称
+  location: string;      // 设备位置
+  measuredValue: string; // 监测值
+  threshold: string;     // 阈值
+  anomalyItem: string;   // 异常项（高温/低温）
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 温度异常告警查询条件
+export interface TemperatureAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 设备名称/编号/位置/异常项关键字（包含匹配，为空不过滤）
+}
+
+// 温度异常告警统计
+export interface TemperatureAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}
