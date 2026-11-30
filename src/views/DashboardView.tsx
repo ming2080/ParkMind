@@ -31,6 +31,14 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { AlarmItem, DeviceItem, WorkOrderItem, SubsystemType } from '../types/ibms';
+import {
+  INITIAL_DEVICE_CATEGORY_STATS,
+  INITIAL_SPATIAL_ALARM_RANKINGS,
+  calcDeviceCategoryShare,
+  maxSpatialAlarmCount,
+  sortSpatialAlarmRankings,
+  sumDeviceCategoryCount,
+} from '../data/dashboardStats';
 
 interface DashboardViewProps {
   alarms: AlarmItem[];
@@ -94,17 +102,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   };
 
-  // Device Category dataset (from prototype)
-  const categoryData = [
-    { name: '摄像头', count: 1545, pct: '45.0%', color: '#06b6d4' },
-    { name: '门禁', count: 456, pct: '13.4%', color: '#3b82f6' },
-    { name: '空气质量感应器', count: 546, pct: '12.5%', color: '#8b5cf6' },
-    { name: '温湿度感应器', count: 320, pct: '10.0%', color: '#ec4899' },
-    { name: '车行闸机', count: 210, pct: '6.5%', color: '#eab308' },
-    { name: '人行闸机', count: 130, pct: '4.5%', color: '#22c55e' },
-    { name: '周界入侵主机', count: 170, pct: '8.0%', color: '#f97316' },
-    { name: '其它', count: 150, pct: '8.5%', color: '#64748b' },
-  ];
+  // Device Category dataset (from data/dashboardStats; 占比由台数算出)
+  const [categoryData] = useState(INITIAL_DEVICE_CATEGORY_STATS);
+  const deviceCategoryTotal = sumDeviceCategoryCount(categoryData);
+  const categoryDataWithShare = categoryData.map((item) => ({
+    ...item,
+    pct: calcDeviceCategoryShare(item.count, deviceCategoryTotal),
+  }));
 
   // Lifecycle dataset (from prototype)
   const lifecycleData = [
@@ -126,19 +130,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     { label: '周界入侵', value: 75, max: 100 },
   ];
 
-  // Spatial Alarm Ranking dataset
-  const spatialRankings = [
-    { rank: 1, location: 'T1-2F', count: 28 },
-    { rank: 2, location: 'T1-3F', count: 26 },
-    { rank: 3, location: 'T1-4F', count: 21 },
-    { rank: 4, location: 'T1-5F', count: 16 },
-    { rank: 5, location: 'T1-6F', count: 12 },
-    { rank: 6, location: 'T3-2F', count: 8 },
-    { rank: 7, location: 'T2-2F', count: 6 },
-    { rank: 8, location: 'T2-5F', count: 5 },
-    { rank: 9, location: 'T3-7F', count: 5 },
-    { rank: 10, location: 'T3-1F', count: 4 },
-  ];
+  // Spatial Alarm Ranking dataset (from data/dashboardStats; 名次与比例由次数算出)
+  const [spatialRankings] = useState(INITIAL_SPATIAL_ALARM_RANKINGS);
+  const sortedSpatialRankings = sortSpatialAlarmRankings(spatialRankings);
+  const spatialRankingMax = maxSpatialAlarmCount(sortedSpatialRankings);
+  const topRankingBuilding = sortedSpatialRankings[0]?.location.split('-')[0] ?? '';
 
   // Digital Twin Campus Hotspots
   const buildingHotspots = [
@@ -2254,19 +2250,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white tracking-wide">空间网格告警多发区排行</span>
                     <span className="px-1.5 py-0.2 text-[9px] bg-amber-950/80 text-amber-300 border border-amber-500/40 rounded">
-                      高发: T1楼宇
+                      高发: {topRankingBuilding}楼宇
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">单位：次</span>
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 pt-0.5 font-mono max-h-48">
-                  {spatialRankings.map((item, idx) => {
-                    const maxVal = 28;
+                  {sortedSpatialRankings.map((item, idx) => {
+                    const maxVal = spatialRankingMax;
                     const pct = Math.min(100, Math.round((item.count / maxVal) * 100));
                     const isTop3 = idx < 3;
                     return (
-                      <div key={item.rank} className="flex items-center gap-2 text-xs group py-0.5">
+                      <div key={item.location} className="flex items-center gap-2 text-xs group py-0.5">
                         <div className="flex items-center gap-1.5 w-16 shrink-0">
                           <span className={`w-4 h-4 rounded text-[10px] flex items-center justify-center font-bold font-mono ${
                             idx === 0 ? 'bg-amber-500 text-slate-950 font-black shadow-[0_0_8px_rgba(245,158,11,0.6)]' :
@@ -2274,7 +2270,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             idx === 2 ? 'bg-blue-400 text-slate-950 font-black shadow-[0_0_8px_rgba(96,165,250,0.6)]' :
                             'bg-[#0b245c] text-cyan-300 border border-[#184284]'
                           }`}>
-                            {item.rank}
+                            {idx + 1}
                           </span>
                           <span className="text-slate-200 font-sans font-medium text-[11px] truncate" title={item.location}>
                             {item.location}
@@ -3957,7 +3953,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white tracking-wide">核心感知设备分类分布</span>
                     <span className="px-1.5 py-0.2 text-[9px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 rounded">
-                      8大类终端
+                      {categoryData.length}大类终端
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">单位：台</span>
@@ -4015,7 +4011,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   {/* Upgraded Structured Legend Matrix */}
                   <div className="flex-1 overflow-y-auto space-y-1.5 text-[11px] pr-1 max-h-36">
-                    {categoryData.map((item, idx) => (
+                    {categoryDataWithShare.map((item, idx) => (
                       <div 
                         key={idx} 
                         className="flex items-center justify-between px-2 py-1 rounded-md bg-[#05112e]/70 border border-[#15386f]/50 hover:border-cyan-500/40 transition-colors"

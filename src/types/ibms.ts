@@ -446,3 +446,16 @@ export interface TemperatureAlarmSummary {
   handledCount: number;  // 已处理数
   unhandledCount: number; // 未处理数
 }
+
+// 驾驶舱设备分类统计（核心感知设备分类分布卡片）
+export interface DeviceCategoryStat {
+  name: string;  // 设备分类名称
+  count: number; // 该分类设备台数
+  color: string; // 图例与玫瑰图配色
+}
+
+// 驾驶舱空间网格告警排行（空间网格告警多发区排行卡片）
+export interface SpatialAlarmRanking {
+  location: string; // 空间网格位置，如 T1-2F
+  count: number;    // 该位置告警次数
+}
