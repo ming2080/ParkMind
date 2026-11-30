@@ -59,6 +59,11 @@ import {
   filterTemperatureAlarms,
   summarizeTemperatureAlarms,
 } from '../data/temperatureAlarms';
+import {
+  INITIAL_HUMIDITY_ALARMS,
+  filterHumidityAlarms,
+  summarizeHumidityAlarms,
+} from '../data/humidityAlarms';
 import asianMaleImg from '../assets/images/asian_male_portrait_1794054874770.jpg';
 import asianFemaleImg from '../assets/images/asian_female_portrait_1794054893192.jpg';
 import asianGlassesImg from '../assets/images/asian_man_glasses_1794054909500.jpg';
@@ -290,33 +295,26 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
   );
 
   // Humidity Abnormality Alarms (25 items)
-  const [humidityAlarms, setHumidityAlarms] = useState([
-    { id: 'hum-1', code: 'HUM-20261106-001', type: '湿度异常告警', deviceName: '精密湿度传感器01', location: 'T1-3F核心机房', measuredValue: '85% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 85, triggerTime: '2026-11-06 15:30', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'hum-2', code: 'HUM-20261106-002', type: '湿度异常告警', deviceName: '温湿度变送器02', location: 'B1档案图书室', measuredValue: '82% RH', threshold: '60% RH', anomalyItem: '高湿溢限', percentage: 82, triggerTime: '2026-11-06 12:15', status: '已处理', snapshot: asianMaleImg },
-    { id: 'hum-3', code: 'HUM-20261105-003', type: '湿度异常告警', deviceName: '管道湿敏探头01', location: 'T2-2F高压配电房', measuredValue: '22% RH', threshold: '35% RH', anomalyItem: '干燥缺湿', percentage: 22, triggerTime: '2026-11-05 16:40', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'hum-4', code: 'HUM-20261105-004', type: '湿度异常告警', deviceName: '机房加湿除湿一体机', location: 'T1-1F弱电总机房', measuredValue: '88% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 88, triggerTime: '2026-11-05 10:05', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'hum-5', code: 'HUM-20261104-005', type: '湿度异常告警', deviceName: '环境多参数传感器', location: 'T3-4F实验室A', measuredValue: '18% RH', threshold: '30% RH', anomalyItem: '干燥缺湿', percentage: 18, triggerTime: '2026-11-04 14:22', status: '已处理', snapshot: asianMaleImg },
-    { id: 'hum-6', code: 'HUM-20261104-006', type: '湿度异常告警', deviceName: '精密湿度传感器02', location: '地下泵房管道间', measuredValue: '91% RH', threshold: '70% RH', anomalyItem: '高湿溢限', percentage: 91, triggerTime: '2026-11-04 09:10', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'hum-7', code: 'HUM-20261103-007', type: '湿度异常告警', deviceName: '无线湿度监测节点', location: 'T1-5F展示大厅', measuredValue: '78% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 78, triggerTime: '2026-11-03 17:00', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'hum-8', code: 'HUM-20261103-008', type: '湿度异常告警', deviceName: '通风空调湿度探针', location: 'T2-3F洁净车间', measuredValue: '20% RH', threshold: '40% RH', anomalyItem: '干燥缺湿', percentage: 20, triggerTime: '2026-11-03 11:45', status: '已处理', snapshot: asianMaleImg },
-    { id: 'hum-9', code: 'HUM-20261102-009', type: '湿度异常告警', deviceName: '环境感应器05', location: 'B2层电缆隧道', measuredValue: '94% RH', threshold: '75% RH', anomalyItem: '高湿溢限', percentage: 94, triggerTime: '2026-11-02 13:20', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'hum-10', code: 'HUM-20261101-010', type: '湿度异常告警', deviceName: '智能湿敏报警节点', location: 'T3-1F大堂茶歇区', measuredValue: '76% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 76, triggerTime: '2026-11-01 08:50', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'hum-11', code: 'HUM-20261031-011', type: '湿度异常告警', deviceName: '高压开关柜湿敏开关', location: '10kV变电所A柜', measuredValue: '86% RH', threshold: '60% RH', anomalyItem: '高湿溢限', percentage: 86, triggerTime: '2026-10-31 16:15', status: '未处理', snapshot: asianMaleImg },
-    { id: 'hum-12', code: 'HUM-20261031-012', type: '湿度异常告警', deviceName: '精密空调湿敏探针', location: 'T2-3F机房', measuredValue: '24% RH', threshold: '35% RH', anomalyItem: '干燥缺湿', percentage: 24, triggerTime: '2026-10-31 10:40', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'hum-13', code: 'HUM-20261030-013', type: '湿度异常告警', deviceName: '库房湿度报警盒', location: 'T1-B1备件库房', measuredValue: '89% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 89, triggerTime: '2026-10-30 17:30', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'hum-14', code: 'HUM-20261030-014', type: '湿度异常告警', deviceName: '通风管道湿敏变送器', location: 'T3-2F空调管道', measuredValue: '92% RH', threshold: '70% RH', anomalyItem: '高湿溢限', percentage: 92, triggerTime: '2026-10-30 08:55', status: '未处理', snapshot: asianMaleImg },
-    { id: 'hum-15', code: 'HUM-20261029-015', type: '湿度异常告警', deviceName: '环境感应器08', location: 'T2-1F中控室', measuredValue: '21% RH', threshold: '35% RH', anomalyItem: '干燥缺湿', percentage: 21, triggerTime: '2026-10-29 19:10', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'hum-16', code: 'HUM-20261029-016', type: '湿度异常告警', deviceName: '水泵房环境湿度监测', location: 'B2主给水泵房', measuredValue: '96% RH', threshold: '75% RH', anomalyItem: '高湿溢限', percentage: 96, triggerTime: '2026-10-29 11:25', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'hum-17', code: 'HUM-20261028-017', type: '湿度异常告警', deviceName: '展示中心湿敏传感节点', location: 'T1-1F展览厅', measuredValue: '79% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 79, triggerTime: '2026-10-28 15:50', status: '未处理', snapshot: asianMaleImg },
-    { id: 'hum-18', code: 'HUM-20261028-018', type: '湿度异常告警', deviceName: '洁净车间湿度传感器03', location: 'T3-3F芯片试产间', measuredValue: '19% RH', threshold: '30% RH', anomalyItem: '干燥缺湿', percentage: 19, triggerTime: '2026-10-28 09:30', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'hum-19', code: 'HUM-20261027-019', type: '湿度异常告警', deviceName: '地库电缆沟湿度检测节点', location: 'B1电缆夹层', measuredValue: '93% RH', threshold: '70% RH', anomalyItem: '高湿溢限', percentage: 93, triggerTime: '2026-10-27 16:20', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'hum-20', code: 'HUM-20261027-020', type: '湿度异常告警', deviceName: '高压配电井湿度变送器', location: 'T1-4F强电井', measuredValue: '84% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 84, triggerTime: '2026-10-27 10:15', status: '已处理', snapshot: asianMaleImg },
-    { id: 'hum-21', code: 'HUM-20261026-021', type: '湿度异常告警', deviceName: '数据中心B区湿度传感器', location: 'T2-5F数据中心', measuredValue: '25% RH', threshold: '40% RH', anomalyItem: '干燥缺湿', percentage: 25, triggerTime: '2026-10-26 18:30', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'hum-22', code: 'HUM-20261026-022', type: '湿度异常告警', deviceName: '冷凝水集水盘探头', location: 'T1-B1空调机房', measuredValue: '95% RH', threshold: '75% RH', anomalyItem: '高湿溢限', percentage: 95, triggerTime: '2026-10-26 13:45', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'hum-23', code: 'HUM-20261025-023', type: '湿度异常告警', deviceName: '档案保管室湿度仪', location: 'T3-B1档案库室', measuredValue: '81% RH', threshold: '60% RH', anomalyItem: '高湿溢限', percentage: 81, triggerTime: '2026-10-25 17:10', status: '已处理', snapshot: asianMaleImg },
-    { id: 'hum-24', code: 'HUM-20261025-024', type: '湿度异常告警', deviceName: '精密空调加湿罐检测', location: 'T1-3F机房加湿组', measuredValue: '17% RH', threshold: '30% RH', anomalyItem: '干燥缺湿', percentage: 17, triggerTime: '2026-10-25 09:05', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'hum-25', code: 'HUM-20261024-025', type: '湿度异常告警', deviceName: '员工休息室湿敏变送器', location: 'T2-2F休息大厅', measuredValue: '77% RH', threshold: '65% RH', anomalyItem: '高湿溢限', percentage: 77, triggerTime: '2026-10-24 14:40', status: '已处理', snapshot: asianFemaleImg },
-  ]);
+  const [humidityAlarms, setHumidityAlarms] = useState(INITIAL_HUMIDITY_ALARMS);
+
+  const [humidityQueryStartDate, setHumidityQueryStartDate] = useState('2026-10-24');
+  const [humidityQueryEndDate, setHumidityQueryEndDate] = useState('2026-11-06');
+  const [humidityQueryKeyword, setHumidityQueryKeyword] = useState('');
+
+  const humiditySummary = useMemo(
+    () => summarizeHumidityAlarms(humidityAlarms),
+    [humidityAlarms],
+  );
+
+  const filteredHumidityAlarms = useMemo(
+    () => filterHumidityAlarms(humidityAlarms, {
+      startDate: humidityQueryStartDate,
+      endDate: humidityQueryEndDate,
+      keyword: humidityQueryKeyword,
+    }),
+    [humidityAlarms, humidityQueryStartDate, humidityQueryEndDate, humidityQueryKeyword],
+  );
+
 
   // Air Quality Abnormality Alarms (25 items)
   const [airQualityAlarms, setAirQualityAlarms] = useState([
@@ -1308,7 +1306,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">本月湿度异常告警</div>
-                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">18</div>
+                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">{humiditySummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.4)]">
                   <Droplets className="w-6 h-6 animate-pulse" />
@@ -1328,7 +1326,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">已处理</div>
-                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">12</div>
+                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">{humiditySummary.handledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                   <CheckCircle2 className="w-6 h-6" />
@@ -1338,7 +1336,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">未处理</div>
-                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">6</div>
+                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">{humiditySummary.unhandledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-400/50 flex items-center justify-center text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                   <ShieldAlert className="w-6 h-6 animate-pulse" />
@@ -1352,22 +1350,32 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                 <span className="text-slate-300 font-bold">查询:</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-01" 
+                  value={humidityQueryStartDate}
+                  onChange={(e) => { setHumidityQueryStartDate(e.target.value); setHumidityPage(1); }}
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <span className="text-slate-500">-</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-06" 
+                  value={humidityQueryEndDate}
+                  onChange={(e) => { setHumidityQueryEndDate(e.target.value); setHumidityPage(1); }}
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <input 
                   type="text" 
-                  placeholder="设备名称/编号" 
+                  placeholder="设备名称/编号/位置/异常项" 
+                  value={humidityQueryKeyword}
+                  onChange={(e) => { setHumidityQueryKeyword(e.target.value); setHumidityPage(1); }}
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs w-36" 
                 />
                 <button 
-                  onClick={() => triggerToast('已重置湿度异常告警查询条件')}
+                  onClick={() => {
+                    setHumidityQueryStartDate('2026-10-24');
+                    setHumidityQueryEndDate('2026-11-06');
+                    setHumidityQueryKeyword('');
+                    setHumidityPage(1);
+                    triggerToast('已重置湿度异常告警查询条件');
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   重置
@@ -1403,7 +1411,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {humidityAlarms.slice((humidityPage - 1) * 10, humidityPage * 10).map((item) => (
+                    {filteredHumidityAlarms.slice((humidityPage - 1) * 10, humidityPage * 10).map((item) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{item.code}</td>
                         <td className="px-4 py-3.5 font-sans text-cyan-300 font-semibold">{item.type}</td>
@@ -1470,9 +1478,9 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <PaginationControls
                 currentPage={humidityPage}
-                totalItems={humidityAlarms.length}
+                totalItems={filteredHumidityAlarms.length}
                 onPageChange={setHumidityPage}
-                onExport={() => handleExportCSV(humidityAlarms, '湿度异常告警_数据导出.csv')}
+                onExport={() => handleExportCSV(filteredHumidityAlarms, '湿度异常告警_数据导出.csv')}
               />
             </div>
           </div>
