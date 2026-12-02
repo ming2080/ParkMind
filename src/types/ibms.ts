@@ -477,6 +477,37 @@ export interface HumidityAlarmSummary {
   unhandledCount: number; // 未处理数
 }
 
+// 空气异常告警列表项（环境告警-空气异常页表格行）
+export interface AirQualityAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '空气异常告警';  // 告警类型
+  deviceName: string;    // 设备名称
+  location: string;      // 设备位置
+  indicator: string;     // 检测指标
+  measuredValue: string; // 当前实测值
+  threshold: string;     // 国标/安全阈值
+  anomalyItem: string;   // 异常项（污染等级评估）
+  standard: string;      // 执行标准
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 空气异常告警查询条件
+export interface AirQualityAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 设备名称/编号/位置/检测指标/异常项关键字（包含匹配，为空不过滤）
+}
+
+// 空气异常告警统计
+export interface AirQualityAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}
+
 // 驾驶舱设备分类统计（核心感知设备分类分布卡片）
 export interface DeviceCategoryStat {
   name: string;  // 设备分类名称
