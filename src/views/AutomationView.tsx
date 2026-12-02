@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Cpu, 
   Clock, 
@@ -33,6 +33,16 @@ import {
   Check
 } from 'lucide-react';
 import { OperationMode, ScheduleItem, LinkageRule, DeviceItem } from '../types/ibms';
+import {
+  INITIAL_FRESH_AIR_UNITS,
+  filterFreshAirUnits,
+  summarizeFreshAirUnits,
+} from '../data/freshAirUnits';
+import {
+  INITIAL_SUPPLY_FANS,
+  filterSupplyFans,
+  summarizeSupplyFans,
+} from '../data/supplyFans';
 
 interface AutomationViewProps {
   modes: OperationMode[];
@@ -137,30 +147,32 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
   };
 
   // 10 Rich Fresh Air Units
-  const [fauUnits, setFauUnits] = useState([
-    { id: 'fau-1', code: 'B01_F01_003_Canner_00001', name: '1号楼1层新风机组01', power: true, temp: 24.2, co2: 568, freq: 45.0, status: '运行' },
-    { id: 'fau-2', code: 'B01_F02_003_Canner_00002', name: '1号楼2层新风机组02', power: true, temp: 24.5, co2: 610, freq: 48.2, status: '运行' },
-    { id: 'fau-3', code: 'B01_F03_003_Canner_00003', name: '1号楼3层新风机组03', power: true, temp: 23.9, co2: 590, freq: 46.0, status: '运行' },
-    { id: 'fau-4', code: 'B02_F01_003_Canner_00004', name: '2号楼1层新风机组04', power: false, temp: 26.0, co2: 520, freq: 0.0, status: '停机' },
-    { id: 'fau-5', code: 'B02_F02_003_Canner_00005', name: '2号楼2层新风机组05', power: true, temp: 23.8, co2: 585, freq: 46.5, status: '运行' },
-    { id: 'fau-6', code: 'B02_F03_003_Canner_00006', name: '2号楼3层新风机组06', power: true, temp: 24.1, co2: 605, freq: 47.0, status: '运行' },
-    { id: 'fau-7', code: 'B03_F01_003_Canner_00007', name: '3号楼1层新风机组07', power: true, temp: 24.4, co2: 550, freq: 44.5, status: '运行' },
-    { id: 'fau-8', code: 'B03_F02_003_Canner_00008', name: '3号楼2层新风机组08', power: true, temp: 24.0, co2: 575, freq: 45.5, status: '运行' },
-    { id: 'fau-9', code: 'B03_F03_003_Canner_00009', name: '3号楼3层新风机组09', power: false, temp: 25.8, co2: 510, freq: 0.0, status: '停机' },
-    { id: 'fau-10', code: 'B03_F04_003_Canner_00010', name: '3号楼4层新风机组10', power: true, temp: 23.5, co2: 595, freq: 49.0, status: '运行' },
-  ]);
+  const [fauUnits, setFauUnits] = useState(INITIAL_FRESH_AIR_UNITS);
+
+  // 新风机查询条件
+  const [fauSearchText, setFauSearchText] = useState<string>('');
+  const [fauStatusFilter, setFauStatusFilter] = useState<'全部' | '运行' | '停机'>('全部');
+
+  // 新风机统计与过滤后的列表
+  const fauSummary = useMemo(() => summarizeFreshAirUnits(fauUnits), [fauUnits]);
+  const filteredFauUnits = useMemo(
+    () => filterFreshAirUnits(fauUnits, { keyword: fauSearchText, status: fauStatusFilter }),
+    [fauUnits, fauSearchText, fauStatusFilter],
+  );
 
   // 8 Supply Fans
-  const [supplyFans, setSupplyFans] = useState([
-    { id: 'sf-1', name: 'A区地下车库送风机01', freq: 50.0, pressure: 280, power: true },
-    { id: 'sf-2', name: 'B区地下车库送风机02', freq: 48.5, pressure: 265, power: true },
-    { id: 'sf-3', name: 'C区地下车库送风机03', freq: 51.0, pressure: 290, power: true },
-    { id: 'sf-4', name: '1号楼核心筒送风机04', freq: 52.0, pressure: 310, power: true },
-    { id: 'sf-5', name: '2号楼核心筒送风机05', freq: 49.5, pressure: 275, power: true },
-    { id: 'sf-6', name: '3号楼核心筒送风机06', freq: 50.5, pressure: 285, power: true },
-    { id: 'sf-7', name: '会展中心大堂送风机07', freq: 53.0, pressure: 330, power: true },
-    { id: 'sf-8', name: '研发大厦裙楼送风机08', freq: 48.0, pressure: 260, power: true },
-  ]);
+  const [supplyFans, setSupplyFans] = useState(INITIAL_SUPPLY_FANS);
+
+  // 送风机查询条件
+  const [sfSearchText, setSfSearchText] = useState<string>('');
+  const [sfStatusFilter, setSfStatusFilter] = useState<'全部' | '运行' | '停机'>('全部');
+
+  // 送风机统计与过滤后的列表
+  const sfSummary = useMemo(() => summarizeSupplyFans(supplyFans), [supplyFans]);
+  const filteredSupplyFans = useMemo(
+    () => filterSupplyFans(supplyFans, { keyword: sfSearchText, status: sfStatusFilter }),
+    [supplyFans, sfSearchText, sfStatusFilter],
+  );
 
   // Exhaust Fan Filter States
   const [efSearchText, setEfSearchText] = useState<string>('');
@@ -487,18 +499,96 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
         ) : activeSubsystem === '暖通空调' && activeTertiaryItem === '新风机' ? (
           /* 2. 新风机 (10 Rich Park-level FAU Units) */
           <div className="space-y-4">
+            {/* Top Stat Cards Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-cyan-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">新风机组总数</div>
+                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{fauSummary.total} <span className="text-xs font-sans text-slate-400 font-normal">台</span></div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                  <Fan className="w-5 h-5 animate-spin" style={{ animationDuration: '3s' }} />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-emerald-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">正常运行中</div>
+                  <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
+                    {fauSummary.running} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-slate-700 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">已停机</div>
+                  <div className="text-2xl font-bold font-mono text-slate-300 mt-1">
+                    {fauSummary.stopped} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-400">
+                  <Power className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-teal-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">运行机组平均CO2</div>
+                  <div className="text-2xl font-bold font-mono text-teal-300 mt-1">{fauSummary.avgCo2} <span className="text-xs font-sans text-slate-400 font-normal">ppm</span></div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
+                  <Wind className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <span className="w-2.5 h-2.5 bg-cyan-400 rounded-xs shadow-[0_0_8px_#22d3ee]" />
-                <span>园区新风机组集群智能自控监控 (10台全园区覆盖)</span>
+                <span>园区新风机组集群智能自控监控 ({fauSummary.total}台全园区覆盖)</span>
               </h3>
-              <button onClick={() => triggerToast('全部10台新风机组群控下发成功')} className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold shadow">
+              <button onClick={() => triggerToast(`全部${fauSummary.total}台新风机组群控下发成功`)} className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold shadow">
                 一键下发群控
               </button>
             </div>
 
+            {/* Filter Toolbar & Search Bar */}
+            <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 shadow-xl">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={fauSearchText}
+                    onChange={(e) => setFauSearchText(e.target.value)}
+                    placeholder="搜索机组名称/编号..."
+                    className="w-56 px-3 py-1.5 pl-8 rounded-xl bg-[#030a1c] border border-[#1b448a] text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-sans"
+                  />
+                  <Fan className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-slate-300">
+                  <span className="font-bold text-slate-400">状态:</span>
+                  <select
+                    value={fauStatusFilter}
+                    onChange={(e) => setFauStatusFilter(e.target.value as '全部' | '运行' | '停机')}
+                    className="px-3 py-1.5 rounded-xl bg-[#030a1c] border border-[#1b448a] text-cyan-300 font-bold text-xs focus:outline-none focus:border-cyan-400 cursor-pointer"
+                  >
+                    <option value="全部">全部状态</option>
+                    <option value="运行">仅看运行中</option>
+                    <option value="停机">仅看停机</option>
+                  </select>
+                </div>
+
+                <span className="text-xs text-slate-400">共 <span className="text-cyan-300 font-bold">{filteredFauUnits.length}</span> 台符合条件</span>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2">
-              {fauUnits.map((fau, idx) => (
+              {filteredFauUnits.map((fau, idx) => (
                 <div key={fau.id} className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 shadow-xl space-y-3">
                   <div className="flex justify-between items-center border-b border-[#133063] pb-2">
                     <div>
@@ -544,22 +634,98 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
         ) : activeSubsystem === '暖通空调' && activeTertiaryItem === '送风机' ? (
           /* 3. 送风机 (8 Supply Fans) */
           <div className="space-y-4">
+            {/* Top Stat Cards Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-cyan-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">送风机总数</div>
+                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{sfSummary.total} <span className="text-xs font-sans text-slate-400 font-normal">台</span></div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                  <Fan className="w-5 h-5 animate-spin" style={{ animationDuration: '3s' }} />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-emerald-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">正常运行中</div>
+                  <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
+                    {sfSummary.running} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-teal-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">运行机组平均频率</div>
+                  <div className="text-2xl font-bold font-mono text-teal-300 mt-1">{sfSummary.avgFreq.toFixed(1)} <span className="text-xs font-sans text-slate-400 font-normal">Hz</span></div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
+                  <Gauge className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#06122d] border border-amber-500/40 flex items-center justify-between shadow-lg">
+                <div>
+                  <div className="text-xs text-slate-400 font-bold">运行机组平均静压</div>
+                  <div className="text-2xl font-bold font-mono text-amber-300 mt-1">{sfSummary.avgPressure} <span className="text-xs font-sans text-slate-400 font-normal">Pa</span></div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                  <Activity className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <span className="w-2.5 h-2.5 bg-cyan-400 rounded-xs shadow-[0_0_8px_#22d3ee]" />
-                <span>地下车库与各楼栋送风机变频控制 (8台全园区覆盖)</span>
+                <span>地下车库与各楼栋送风机变频控制 ({sfSummary.total}台全园区覆盖)</span>
               </h3>
               <button onClick={() => triggerToast('全部送风机群控下发成功')} className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold shadow">
                 下发送风群控
               </button>
             </div>
 
+            {/* Filter Toolbar & Search Bar */}
+            <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 shadow-xl">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={sfSearchText}
+                    onChange={(e) => setSfSearchText(e.target.value)}
+                    placeholder="搜索风机名称..."
+                    className="w-56 px-3 py-1.5 pl-8 rounded-xl bg-[#030a1c] border border-[#1b448a] text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-sans"
+                  />
+                  <Fan className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-slate-300">
+                  <span className="font-bold text-slate-400">状态:</span>
+                  <select
+                    value={sfStatusFilter}
+                    onChange={(e) => setSfStatusFilter(e.target.value as '全部' | '运行' | '停机')}
+                    className="px-3 py-1.5 rounded-xl bg-[#030a1c] border border-[#1b448a] text-cyan-300 font-bold text-xs focus:outline-none focus:border-cyan-400 cursor-pointer"
+                  >
+                    <option value="全部">全部状态</option>
+                    <option value="运行">仅看运行中</option>
+                    <option value="停机">仅看停机</option>
+                  </select>
+                </div>
+
+                <span className="text-xs text-slate-400">共 <span className="text-cyan-300 font-bold">{filteredSupplyFans.length}</span> 台符合条件</span>
+              </div>
+            </div>
+
             <div className="grid grid-cols-4 gap-4 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2">
-              {supplyFans.map((sf, idx) => (
+              {filteredSupplyFans.map((sf, idx) => (
                 <div key={sf.id} className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 shadow-xl space-y-3">
                   <div className="flex justify-between items-center border-b border-[#133063] pb-2">
                     <h4 className="text-sm font-bold text-white truncate max-w-[140px]" title={sf.name}>{sf.name}</h4>
-                    <span className="text-[10px] font-mono text-emerald-400">运行中</span>
+                    <span className={`text-[10px] font-mono ${sf.power ? 'text-emerald-400' : 'text-slate-400'}`}>{sf.power ? '运行中' : '已停机'}</span>
                   </div>
                   <div className="space-y-1.5 text-xs font-mono">
                     <div className="flex justify-between text-slate-300">
