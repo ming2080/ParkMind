@@ -43,6 +43,15 @@ import {
   filterSupplyFans,
   summarizeSupplyFans,
 } from '../data/supplyFans';
+import {
+  INITIAL_EXHAUST_FANS,
+  filterExhaustFans,
+  summarizeExhaustFans,
+} from '../data/exhaustFans';
+import {
+  INITIAL_INDOOR_LIGHTS,
+  summarizeIndoorLights,
+} from '../data/indoorLights';
 
 interface AutomationViewProps {
   modes: OperationMode[];
@@ -180,46 +189,20 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
   const [efStatusFilter, setEfStatusFilter] = useState<string>('全部');
 
   // 24 Exhaust Fans (排风机与消防排烟机组全覆盖)
-  const [exhaustFans, setExhaustFans] = useState([
-    { id: 'ef-01', code: 'B00_F01_EF_0001', name: 'A区地下车库平时排风机01', zone: '地下车库', location: 'B1层A区停车场', freq: 48.0, airVolume: '12,500 m³/h', temp: 24.2, status: '运行', mode: 'BAS全自动', power: true },
-    { id: 'ef-02', code: 'B00_F01_EF_0002', name: 'B区地下车库平时排风机02', zone: '地下车库', location: 'B1层B区停车场', freq: 48.5, airVolume: '12,800 m³/h', temp: 24.5, status: '运行', mode: 'BAS全自动', power: true },
-    { id: 'ef-03', code: 'B00_F02_EF_0003', name: 'C区地下车库平时排风机03', zone: '地下车库', location: 'B2层C区停车场', freq: 50.0, airVolume: '13,200 m³/h', temp: 25.1, status: '运行', mode: 'BAS全自动', power: true },
-    { id: 'ef-04', code: 'B00_F02_EF_0004', name: 'D区地下车库防爆排风机04', zone: '地下车库', location: 'B2层D区充电桩专区', freq: 46.5, airVolume: '11,800 m³/h', temp: 26.0, status: '运行', mode: 'CO浓度联动', power: true },
-    { id: 'ef-05', code: 'B01_RF_EF_0005', name: '1号楼屋顶主排风机05', zone: '1号楼', location: '1号楼屋顶机房房顶', freq: 55.0, airVolume: '18,500 m³/h', temp: 22.8, status: '运行', mode: '负压恒定', power: true },
-    { id: 'ef-06', code: 'B01_F02_EF_0006', name: '1号楼2层办公区排风机06', zone: '1号楼', location: '1号楼2层东侧管井', freq: 45.0, airVolume: '8,600 m³/h', temp: 23.5, status: '运行', mode: '定时控制', power: true },
-    { id: 'ef-07', code: 'B01_F05_EF_0007', name: '1号楼5层高管区专用排风机07', zone: '1号楼', location: '1号楼5层西侧管井', freq: 42.0, airVolume: '6,800 m³/h', temp: 22.1, status: '运行', mode: '温感联动', power: true },
-    { id: 'ef-08', code: 'B02_RF_EF_0008', name: '2号楼屋顶主排风机08', zone: '2号楼', location: '2号楼屋顶风机房', freq: 52.5, airVolume: '17,200 m³/h', temp: 23.0, status: '运行', mode: 'BAS全自动', power: true },
-    { id: 'ef-09', code: 'B02_F03_EF_0009', name: '2号楼3层会议中心排风机09', zone: '2号楼', location: '2号楼3层机房间', freq: 49.0, airVolume: '9,800 m³/h', temp: 24.0, status: '运行', mode: '人流感应', power: true },
-    { id: 'ef-10', code: 'B02_F08_EF_0010', name: '2号楼8层机房独立排风机10', zone: '2号楼', location: '2号楼8层数据中心', freq: 50.0, airVolume: '11,000 m³/h', temp: 21.5, status: '运行', mode: '恒温联动', power: true },
-    { id: 'ef-11', code: 'B03_RF_EF_0011', name: '3号楼屋顶主排风机11', zone: '3号楼', location: '3号楼屋顶风机房', freq: 54.0, airVolume: '18,000 m³/h', temp: 23.2, status: '运行', mode: 'BAS全自动', power: true },
-    { id: 'ef-12', code: 'B03_F04_EF_0012', name: '3号楼4层实验中心排风机12', zone: '3号楼', location: '3号楼4层实验室', freq: 47.5, airVolume: '9,200 m³/h', temp: 22.4, status: '运行', mode: '微负压控制', power: true },
-    { id: 'ef-13', code: 'B00_F01_EF_0013', name: '地下B1层主水泵房排风机13', zone: '地下车库', location: '地下B1层水泵房', freq: 48.0, airVolume: '10,500 m³/h', temp: 25.8, status: '运行', mode: '湿度联动', power: true },
-    { id: 'ef-14', code: 'B00_F02_EF_0014', name: '地下B2层变配电室排风机14', zone: '地下车库', location: '地下B2层高压配电室', freq: 50.0, airVolume: '14,000 m³/h', temp: 28.6, status: '运行', mode: '温升联动', power: true },
-    { id: 'ef-15', code: 'B00_F01_EF_0015', name: '地下B1消防排烟兼排风机15', zone: '地下车库', location: '地下B1层消防防烟分区', freq: 0.0, airVolume: '0 m³/h', temp: 20.0, status: '待机', mode: '消防联动', power: false },
-    { id: 'ef-16', code: 'B00_F02_EF_0016', name: '地下B2消防排烟排风机16', zone: '地下车库', location: '地下B2层消防防烟分区', freq: 0.0, airVolume: '0 m³/h', temp: 20.5, status: '待机', mode: '消防联动', power: false },
-    { id: 'ef-17', code: 'B04_F01_EF_0017', name: '园区中央餐厅油烟排风机17', zone: '公共与服务区', location: '餐饮中心厨房管井', freq: 46.0, airVolume: '15,500 m³/h', temp: 31.2, status: '运行', mode: '油烟净化联动', power: true },
-    { id: 'ef-18', code: 'B04_F01_EF_0018', name: '园区员工食堂次排风机18', zone: '公共与服务区', location: '餐饮中心2楼厨房', freq: 44.5, airVolume: '12,000 m³/h', temp: 29.5, status: '运行', mode: '定时排风', power: true },
-    { id: 'ef-19', code: 'B05_F01_EF_0019', name: '会展中心1层高位排风机19', zone: '公共与服务区', location: '会展大厅顶部网架', freq: 51.5, airVolume: '16,800 m³/h', temp: 24.8, status: '运行', mode: '环境CO2联动', power: true },
-    { id: 'ef-20', code: 'B05_F02_EF_0020', name: '会展中心2层多功能厅排风机20', zone: '公共与服务区', location: '会展中心2层侧墙', freq: 48.0, airVolume: '13,500 m³/h', temp: 23.9, status: '运行', mode: '活动模式', power: true },
-    { id: 'ef-21', code: 'B01_RF_EF_0021', name: '1号楼卫生间集中排风机21', zone: '1号楼', location: '1号楼屋顶副楼井', freq: 45.0, airVolume: '7,800 m³/h', temp: 22.0, status: '运行', mode: '全天候微排', power: true },
-    { id: 'ef-22', code: 'B02_RF_EF_0022', name: '2号楼卫生间集中排风机22', zone: '2号楼', location: '2号楼屋顶副楼井', freq: 45.0, airVolume: '7,600 m³/h', temp: 22.3, status: '运行', mode: '全天候微排', power: true },
-    { id: 'ef-23', code: 'B00_F02_EF_0023', name: '备用应急防爆排风机23', zone: '公共与服务区', location: '危废暂存间外侧', freq: 0.0, airVolume: '0 m³/h', temp: 19.8, status: '维护', mode: '手动备用', power: false },
-    { id: 'ef-24', code: 'B06_F01_EF_0024', name: '园区垃圾中转站除臭排风机24', zone: '公共与服务区', location: '环保处理站', freq: 50.0, airVolume: '14,500 m³/h', temp: 27.4, status: '运行', mode: '除臭离心联动', power: true },
-  ]);
+  const [exhaustFans, setExhaustFans] = useState(INITIAL_EXHAUST_FANS);
+
+  // 排风机统计与过滤后的列表
+  const efSummary = useMemo(() => summarizeExhaustFans(exhaustFans), [exhaustFans]);
+  const filteredExhaustFans = useMemo(
+    () => filterExhaustFans(exhaustFans, { keyword: efSearchText, zone: efZoneFilter, status: efStatusFilter }),
+    [exhaustFans, efSearchText, efZoneFilter, efStatusFilter],
+  );
 
   // 10 Indoor Lighting circuits
-  const [indoorLights, setIndoorLights] = useState([
-    { id: 'l-1', name: '1号楼 1层大堂智能照明回路', brightness: 85, power: true, mode: '自动' },
-    { id: 'l-2', name: '1号楼 2层办公区走廊照明', brightness: 70, power: true, mode: '定时' },
-    { id: 'l-3', name: '2号楼 1层接待大厅艺术吊灯', brightness: 90, power: true, mode: '手动' },
-    { id: 'l-4', name: '2号楼 2层会议室恒照度回路', brightness: 60, power: true, mode: '自动' },
-    { id: 'l-5', name: '3号楼 地下车库行车道应急照明', brightness: 100, power: true, mode: '常亮' },
-    { id: 'l-6', name: '1号楼 3层高管会议室调光回路', brightness: 75, power: true, mode: '自动' },
-    { id: 'l-7', name: '2号楼 3层员工餐厅照明回路', brightness: 80, power: true, mode: '定时' },
-    { id: 'l-8', name: '3号楼 1层展厅艺术射灯回路', brightness: 95, power: true, mode: '手动' },
-    { id: 'l-9', name: '园区中央连廊景观照明回路', brightness: 85, power: true, mode: '光控' },
-    { id: 'l-10', name: '地下车库停车位区域照明回路', brightness: 50, power: true, mode: '雷达感应' },
-  ]);
+  const [indoorLights, setIndoorLights] = useState(INITIAL_INDOOR_LIGHTS);
+
+  // 室内照明回路统计
+  const lightSummary = useMemo(() => summarizeIndoorLights(indoorLights), [indoorLights]);
 
   return (
     <div className="flex h-[calc(100vh-4rem)] bg-[#040b1a] text-slate-100 overflow-hidden font-sans select-none">
@@ -755,7 +738,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
               <div className="p-3.5 rounded-2xl bg-[#06122d] border border-cyan-500/40 flex items-center justify-between shadow-lg">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">全园区排风设备总数</div>
-                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{exhaustFans.length} <span className="text-xs font-sans text-slate-400 font-normal">台</span></div>
+                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{efSummary.total} <span className="text-xs font-sans text-slate-400 font-normal">台</span></div>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
                   <Fan className="w-5 h-5 animate-spin" style={{ animationDuration: '3s' }} />
@@ -766,7 +749,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                 <div>
                   <div className="text-xs text-slate-400 font-bold">正常运行中</div>
                   <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
-                    {exhaustFans.filter(f => f.status === '运行').length} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                    {efSummary.running} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
@@ -778,7 +761,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                 <div>
                   <div className="text-xs text-slate-400 font-bold">待机 / 消防备用</div>
                   <div className="text-2xl font-bold font-mono text-amber-300 mt-1">
-                    {exhaustFans.filter(f => f.status === '待机').length} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                    {efSummary.standby} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
@@ -790,7 +773,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                 <div>
                   <div className="text-xs text-slate-400 font-bold">检修 / 维护中</div>
                   <div className="text-2xl font-bold font-mono text-slate-300 mt-1">
-                    {exhaustFans.filter(f => f.status === '维护').length} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
+                    {efSummary.maintenance} <span className="text-xs font-sans text-slate-400 font-normal">台</span>
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-400">
@@ -823,7 +806,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                       onChange={(e) => setEfZoneFilter(e.target.value)}
                       className="px-3 py-1.5 rounded-xl bg-[#030a1c] border border-[#1b448a] text-cyan-300 font-bold text-xs focus:outline-none focus:border-cyan-400 cursor-pointer"
                     >
-                      <option value="全部">全部区域 (24台)</option>
+                      <option value="全部">全部区域 ({efSummary.total}台)</option>
                       <option value="1号楼">1号楼</option>
                       <option value="2号楼">2号楼</option>
                       <option value="3号楼">3号楼</option>
@@ -885,13 +868,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
 
             {/* Grid Container for 24 Exhaust Fans */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[calc(100vh-17.5rem)] overflow-y-auto pr-2">
-              {exhaustFans
-                .filter(ef => {
-                  const matchSearch = !efSearchText || ef.name.includes(efSearchText) || ef.code.includes(efSearchText) || ef.location.includes(efSearchText);
-                  const matchZone = efZoneFilter === '全部' || ef.zone === efZoneFilter;
-                  const matchStatus = efStatusFilter === '全部' || ef.status === efStatusFilter;
-                  return matchSearch && matchZone && matchStatus;
-                })
+              {filteredExhaustFans
                 .map((ef) => (
                   <div key={ef.id} className={`bg-[#06122d] border rounded-2xl p-4 shadow-xl space-y-3 transition-all ${ef.power ? 'border-cyan-500/50 shadow-[0_0_15px_rgba(6,182,212,0.15)]' : 'border-[#133063] opacity-85'}`}>
                     {/* Header */}
@@ -995,12 +972,15 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
           /* 5. 室内照明 (10 DALI Circuits) */
           <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#133063] pb-3">
-              <h3 className="text-sm font-bold text-cyan-300 flex items-center gap-2">
-                <Lightbulb className="w-4 h-4 text-amber-300" />
-                <span>全园区室内智能照明回路群控 (10大区域全覆盖)</span>
-              </h3>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-cyan-300 flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4 text-amber-300" />
+                  <span>全园区室内智能照明回路群控 ({lightSummary.total}大区域全覆盖)</span>
+                </h3>
+                <div className="text-[11px] text-slate-400 pl-6">共 {lightSummary.total} 回路 · 已开启 {lightSummary.poweredOn} · 平均亮度 {lightSummary.avgBrightness}%</div>
+              </div>
               <button 
-                onClick={() => triggerToast('全部10个室内照明回路已执行一键全开')}
+                onClick={() => triggerToast(`全部${lightSummary.total}个室内照明回路已执行一键全开`)}
                 className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold shadow transition-all"
               >
                 一键全开照明
