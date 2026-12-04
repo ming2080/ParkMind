@@ -508,6 +508,37 @@ export interface AirQualityAlarmSummary {
   unhandledCount: number; // 未处理数
 }
 
+// 液位告警列表项（环境告警-液位告警页表格行）
+export interface LiquidLevelAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '液位告警';      // 告警类型
+  deviceName: string;    // 水池/水箱设备名称
+  location: string;      // 设备位置
+  measuredValue: string; // 实时监测水位
+  safeThreshold: string; // 安全水位区间
+  maxCapacity: string;   // 最大容量
+  fillPercent: number;   // 水深填充比例
+  anomalyState: string;  // 异常状态
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 液位告警查询条件
+export interface LiquidLevelAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 设备名称/编号/位置/异常状态关键字（包含匹配，为空不过滤）
+}
+
+// 液位告警统计
+export interface LiquidLevelAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}
+
 // 驾驶舱设备分类统计（核心感知设备分类分布卡片）
 export interface DeviceCategoryStat {
   name: string;  // 设备分类名称
