@@ -551,3 +551,32 @@ export interface SpatialAlarmRanking {
   location: string; // 空间网格位置，如 T1-2F
   count: number;    // 该位置告警次数
 }
+
+// 组合式空调运行模式（设备自控-暖通空调-组合式空调模式管理卡片）
+export interface AutomationMode {
+  id: string;
+  name: string;      // 模式名称
+  isDefault: boolean; // 是否默认模式
+  desc: string;      // 模式说明
+}
+
+// 组合式空调周期计划（设备自控-暖通空调-组合式空调周期计划表行）
+export interface CyclePlan {
+  id: string;
+  name: string;      // 计划名称
+  startTime: string; // 开始时间 YYYY-MM-DD HH:mm:ss
+  endTime: string;   // 结束时间 YYYY-MM-DD HH:mm:ss
+  checked: boolean;  // 是否勾选
+}
+
+// 周期计划查询条件
+export interface CyclePlanQuery {
+  keyword: string; // 计划名称关键字（包含匹配，为空不过滤）
+}
+
+// 周期计划统计
+export interface CyclePlanSummary {
+  total: number;   // 计划总数
+  checked: number; // 已勾选数
+  unchecked: number; // 未勾选数
+}

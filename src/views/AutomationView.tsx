@@ -52,6 +52,12 @@ import {
   INITIAL_INDOOR_LIGHTS,
   summarizeIndoorLights,
 } from '../data/indoorLights';
+import {
+  INITIAL_AUTOMATION_MODES,
+  INITIAL_CYCLE_PLANS,
+  filterCyclePlans,
+  summarizeCyclePlans,
+} from '../data/automationModes';
 
 interface AutomationViewProps {
   modes: OperationMode[];
@@ -82,25 +88,20 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
 
   // Mode Management States (Matching image_ae041ec0.png)
   const [activeModeCard, setActiveModeCard] = useState<string>('mode-1');
-  const [modeList, setModeList] = useState([
-    { id: 'mode-1', name: '节假日模式', isDefault: true, desc: '节假日期间低负荷变频节能运行' },
-    { id: 'mode-2', name: '模式二', isDefault: false, desc: '春秋过渡季舒适性温湿度调节' },
-    { id: 'mode-3', name: '模式三', isDefault: false, desc: '夏季大客流高峰强冷自控模式' },
-  ]);
+  const [modeList, setModeList] = useState(INITIAL_AUTOMATION_MODES);
 
   // 10 rich cycle plans
-  const [cyclePlans, setCyclePlans] = useState([
-    { id: 'plan-01', name: '周期计划01 - 晨间预冷启动', startTime: '2026-11-06 06:30:00', endTime: '2026-11-06 08:30:12', checked: false },
-    { id: 'plan-02', name: '周期计划02 - 上午标准办公工况', startTime: '2026-11-06 08:30:00', endTime: '2026-11-06 12:00:15', checked: false },
-    { id: 'plan-03', name: '周期计划03 - 午间节能恒温运行', startTime: '2026-11-06 12:00:00', endTime: '2026-11-06 13:30:00', checked: false },
-    { id: 'plan-04', name: '周期计划04 - 下午高效新风调节', startTime: '2026-11-06 13:30:00', endTime: '2026-11-06 18:00:20', checked: false },
-    { id: 'plan-05', name: '周期计划05 - 傍晚过渡换气排风', startTime: '2026-11-06 18:00:00', endTime: '2026-11-06 20:00:10', checked: false },
-    { id: 'plan-06', name: '周期计划06 - 夜间深度节能降耗', startTime: '2026-11-06 20:00:00', endTime: '2026-11-07 06:00:00', checked: false },
-    { id: 'plan-07', name: '周期计划07 - 地下车库CO2联动换气', startTime: '2026-11-06 07:00:00', endTime: '2026-11-06 22:00:00', checked: false },
-    { id: 'plan-08', name: '周期计划08 - 会议中心专场空调预约', startTime: '2026-11-06 14:00:00', endTime: '2026-11-06 16:30:00', checked: false },
-    { id: 'plan-09', name: '周期计划09 - 数据机房恒温精密保障', startTime: '2026-11-06 00:00:00', endTime: '2026-11-06 23:59:59', checked: false },
-    { id: 'plan-10', name: '周期计划10 - 周末自适应轮换新风', startTime: '2026-11-08 09:00:00', endTime: '2026-11-08 18:00:00', checked: false },
-  ]);
+  const [cyclePlans, setCyclePlans] = useState(INITIAL_CYCLE_PLANS);
+
+  // 周期计划查询条件
+  const [cyclePlanKeyword, setCyclePlanKeyword] = useState<string>('');
+
+  // 周期计划统计与过滤后的列表
+  const cyclePlanSummary = useMemo(() => summarizeCyclePlans(cyclePlans), [cyclePlans]);
+  const filteredCyclePlans = useMemo(
+    () => filterCyclePlans(cyclePlans, { keyword: cyclePlanKeyword }),
+    [cyclePlans, cyclePlanKeyword],
+  );
 
   // Modal States
   const [isAddModeModalOpen, setIsAddModeModalOpen] = useState<boolean>(false);
@@ -333,6 +334,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
               <div className="text-cyan-400 font-bold text-sm tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 bg-cyan-400 rounded-xs shadow-[0_0_8px_#22d3ee]" />
                 <span className="text-white text-base">模式管理 (组合式空调 - 园区级)</span>
+                <span className="text-[11px] font-sans font-normal text-slate-400">共 <span className="text-cyan-300 font-bold">{modeList.length}</span> 个模式 · 默认：{modeList.find((m) => m.isDefault)?.name || '未设置'}</span>
               </div>
 
               <div className="flex items-center gap-3">
@@ -421,6 +423,22 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
 
             {/* Cycle Plans Table with 10 rich items */}
             <div className="bg-[#05112c]/90 border border-[#133063] rounded-2xl overflow-hidden shadow-xl">
+              <div className="flex flex-wrap items-center gap-3 px-5 py-3 border-b border-[#133063] bg-[#081d4a]/60">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={cyclePlanKeyword}
+                    onChange={(e) => setCyclePlanKeyword(e.target.value)}
+                    placeholder="搜索计划名称..."
+                    className="w-56 px-3 py-1.5 pl-8 rounded-xl bg-[#030a1c] border border-[#1b448a] text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-sans"
+                  />
+                  <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                </div>
+                <span className="text-xs text-slate-400">共 <span className="text-cyan-300 font-bold">{cyclePlanSummary.total}</span> 项计划 · 已勾选 <span className="text-cyan-300 font-bold">{cyclePlanSummary.checked}</span> 项 · 未勾选 <span className="text-cyan-300 font-bold">{cyclePlanSummary.unchecked}</span> 项</span>
+                {cyclePlanKeyword.trim() && (
+                  <span className="text-xs text-slate-400">符合条件 <span className="text-cyan-300 font-bold">{filteredCyclePlans.length}</span> 项</span>
+                )}
+              </div>
               <div className="max-h-[calc(100vh-22rem)] overflow-y-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#081d4a]/95 text-cyan-300 font-bold border-b border-[#133063] sticky top-0 z-10">
@@ -443,7 +461,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063] font-mono">
-                    {cyclePlans.map((plan, idx) => (
+                    {filteredCyclePlans.map((plan, idx) => (
                       <tr key={plan.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3 text-center">
                           <input 
