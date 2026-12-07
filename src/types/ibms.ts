@@ -539,6 +539,36 @@ export interface LiquidLevelAlarmSummary {
   unhandledCount: number; // 未处理数
 }
 
+// 压力告警列表项（环境告警-压力告警页表格行）
+export interface PressureAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '压力告警';      // 告警类型
+  deviceName: string;    // 管网/阀门设备名称
+  location: string;      // 设备位置
+  pipePressure: string;  // 实时管道压力
+  safeRange: string;     // 额定工作范围
+  systemTag: string;     // 所属管线系统
+  anomalyDetail: string; // 压差风险说明
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 压力告警查询条件
+export interface PressureAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 设备名称/编号/位置/管线系统/风险说明关键字（包含匹配，为空不过滤）
+}
+
+// 压力告警统计
+export interface PressureAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}
+
 // 驾驶舱设备分类统计（核心感知设备分类分布卡片）
 export interface DeviceCategoryStat {
   name: string;  // 设备分类名称
