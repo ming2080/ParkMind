@@ -60,6 +60,11 @@ import {
   filterMaintenanceRecords,
   summarizeMaintenanceRecords,
 } from '../data/maintenanceRecords';
+import {
+  INITIAL_REPAIR_ORDER_LIST,
+  filterRepairWorkOrders,
+  summarizeRepairWorkOrders,
+} from '../data/repairWorkOrders';
 
 interface MaintenanceViewProps {
   devices: DeviceItem[];
@@ -314,35 +319,24 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   ]);
 
   // Repair Work Order states matching screenshot image_3a38b121.png (25 items)
-  const [repairOrderList, setRepairOrderList] = useState([
-    { id: 'ro-1', code: 'GDWX202611060001', type: '维修工单_门禁设备', reporter: 'admin1', company: '长明集团', reportTime: '2026-11-06 16:00:00', assignee: '--', status: '待派单' },
-    { id: 'ro-2', code: 'GDWX202611060002', type: '维修工单_门禁设备', reporter: 'admin1', company: '长明集团', reportTime: '2026-11-06 16:00:12', assignee: '--', status: '处理中' },
-    { id: 'ro-3', code: 'GDWX202611050003', type: '维修工单_照明设备', reporter: 'admin', company: '长明集团', reportTime: '2026-11-05 14:20:00', assignee: '李姚明', status: '处理中' },
-    { id: 'ro-4', code: 'GDWX202611050004', type: '维修工单_空调设备', reporter: 'vkja123', company: '长明物业', reportTime: '2026-11-05 11:10:00', assignee: '张海波', status: '已完成' },
-    { id: 'ro-5', code: 'GDWX202611040005', type: '维修工单_监控设备', reporter: 'admin1', company: '长明集团', reportTime: '2026-11-04 10:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'ro-6', code: 'GDWX202611040006', type: '维修工单_给排水泵', reporter: 'zhaole', company: '绿城服务', reportTime: '2026-11-04 09:30:00', assignee: '--', status: '待派单' },
-    { id: 'ro-7', code: 'GDWX202611030007', type: '维修工单_电梯设备', reporter: 'chenV', company: '奥的斯电梯', reportTime: '2026-11-03 16:45:00', assignee: '赵主管', status: '处理中' },
-    { id: 'ro-8', code: 'GDWX202611030008', type: '维修工单_消防报警', reporter: 'wangwei', company: '长明集团', reportTime: '2026-11-03 13:20:00', assignee: '李姚明', status: '已完成' },
-    { id: 'ro-9', code: 'GDWX202611020009', type: '维修工单_新风机组', reporter: 'liqiang', company: '江森自控', reportTime: '2026-11-02 11:00:00', assignee: '陈工', status: '挂单' },
-    { id: 'ro-10', code: 'GDWX202611020010', type: '维修工单_弱电网络', reporter: 'admin', company: '长明集团', reportTime: '2026-11-02 08:30:00', assignee: '张海波', status: '已完成' },
-    { id: 'ro-11', code: 'GDWX202610310011', type: '维修工单_发电机组', reporter: 'admin1', company: '长明集团', reportTime: '2026-10-31 15:00:00', assignee: '王工', status: '已完成' },
-    { id: 'ro-12', code: 'GDWX202610300012', type: '维修工单_冷水塔阀', reporter: 'vkja123', company: '长明物业', reportTime: '2026-10-30 09:40:00', assignee: '李姚明', status: '已完成' },
-    { id: 'ro-13', code: 'GDWX202610290013', type: '维修工单_智能电表', reporter: 'admin', company: '长明集团', reportTime: '2026-10-29 14:15:00', assignee: '陈工', status: '已完成' },
-    { id: 'ro-14', code: 'GDWX202610280014', type: '维修工单_高位水箱', reporter: 'zhaole', company: '绿城服务', reportTime: '2026-10-28 11:00:00', assignee: '赵主管', status: '已完成' },
-    { id: 'ro-15', code: 'GDWX202610270015', type: '维修工单_车库闸机', reporter: 'chenV', company: '长明集团', reportTime: '2026-10-27 16:30:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'ro-16', code: 'GDWX202610260016', type: '维修工单_烟感传感器', reporter: 'wangwei', company: '长明集团', reportTime: '2026-10-26 10:20:00', assignee: '李小花', status: '已完成' },
-    { id: 'ro-17', code: 'GDWX202610250017', type: '维修工单_控制柜按键', reporter: 'liqiang', company: '长明集团', reportTime: '2026-10-25 13:50:00', assignee: '张海波', status: '已完成' },
-    { id: 'ro-18', code: 'GDWX202610240018', type: '维修工单_变频驱动器', reporter: 'admin', company: '长明集团', reportTime: '2026-10-24 08:40:00', assignee: '李姚明', status: '已完成' },
-    { id: 'ro-19', code: 'GDWX202610230019', type: '维修工单_排烟风机', reporter: 'admin1', company: '长明集团', reportTime: '2026-10-23 15:10:00', assignee: '王工', status: '已完成' },
-    { id: 'ro-20', code: 'GDWX202610220020', type: '维修工单_楼宇防盗对射', reporter: 'vkja123', company: '长明物业', reportTime: '2026-10-22 11:30:00', assignee: '陈工', status: '已完成' },
-    { id: 'ro-21', code: 'GDWX202610210021', type: '维修工单_景观喷泉水泵', reporter: 'zhaole', company: '绿城服务', reportTime: '2026-10-21 09:15:00', assignee: '赵主管', status: '已完成' },
-    { id: 'ro-22', code: 'GDWX202610200022', type: '维修工单_弱电机房温湿度', reporter: 'chenV', company: '长明集团', reportTime: '2026-10-20 14:00:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'ro-23', code: 'GDWX202610190023', type: '维修工单_扶梯梯级板', reporter: 'wangwei', company: '奥的斯电梯', reportTime: '2026-10-19 16:40:00', assignee: '李小花', status: '已完成' },
-    { id: 'ro-24', code: 'GDWX202610180024', type: '维修工单_光伏组串接线', reporter: 'liqiang', company: '长明集团', reportTime: '2026-10-18 10:10:00', assignee: '张海波', status: '已完成' },
-    { id: 'ro-25', code: 'GDWX202610170025', type: '维修工单_无负压压力表', reporter: 'admin', company: '长明集团', reportTime: '2026-10-17 13:25:00', assignee: '李姚明', status: '已完成' },
-  ]);
+  const [repairOrderList, setRepairOrderList] = useState(INITIAL_REPAIR_ORDER_LIST);
+  const repairWorkOrderSummary = useMemo(
+    () => summarizeRepairWorkOrders(repairOrderList),
+    [repairOrderList],
+  );
   const [repairQueryText, setRepairQueryText] = useState('');
-  const [repairQueryStatus, setRepairQueryStatus] = useState('待派单');
+  const [repairQueryStatus, setRepairQueryStatus] = useState('全部');
+  const [repairQueryStartDate, setRepairQueryStartDate] = useState('2026-10-01');
+  const [repairQueryEndDate, setRepairQueryEndDate] = useState('2026-11-30');
+  const filteredRepairOrderList = useMemo(
+    () => filterRepairWorkOrders(repairOrderList, {
+      keyword: repairQueryText,
+      status: repairQueryStatus,
+      startDate: repairQueryStartDate,
+      endDate: repairQueryEndDate,
+    }),
+    [repairOrderList, repairQueryText, repairQueryStatus, repairQueryStartDate, repairQueryEndDate],
+  );
   const [isRepairModalOpen, setIsRepairModalOpen] = useState(false);
   const [isRepairDetailView, setIsRepairDetailView] = useState(false);
   const [selectedRepairItem, setSelectedRepairItem] = useState<any>(null);
@@ -2589,7 +2583,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">报修总数</div>
-                  <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">356</div>
+                  <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">{repairWorkOrderSummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300">
                   <Clock className="w-6 h-6" />
@@ -2599,7 +2593,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">待处理派单</div>
-                  <div className="text-2xl font-bold text-blue-300 font-mono mt-1">18</div>
+                  <div className="text-2xl font-bold text-blue-300 font-mono mt-1">{repairWorkOrderSummary.pending}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-300">
                   <FileText className="w-6 h-6" />
@@ -2609,7 +2603,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">已闭环完成</div>
-                  <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">338</div>
+                  <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">{repairWorkOrderSummary.completed}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
                   <CheckCircle className="w-6 h-6" />
@@ -2624,13 +2618,15 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="flex items-center gap-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl px-3 py-1.5 font-mono">
                   <input 
                     type="date" 
-                    defaultValue="2026-11-01" 
+                    value={repairQueryStartDate}
+                    onChange={(e) => setRepairQueryStartDate(e.target.value)}
                     className="bg-transparent text-white focus:outline-none text-xs" 
                   />
                   <span className="text-slate-500">-</span>
                   <input 
                     type="date" 
-                    defaultValue="2026-11-30" 
+                    value={repairQueryEndDate}
+                    onChange={(e) => setRepairQueryEndDate(e.target.value)}
                     className="bg-transparent text-white focus:outline-none text-xs" 
                   />
                 </div>
@@ -2640,6 +2636,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   onChange={(e) => setRepairQueryStatus(e.target.value)}
                   className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400"
                 >
+                  <option>全部</option>
                   <option>待派单</option>
                   <option>处理中</option>
                   <option>已完成</option>
@@ -2657,7 +2654,9 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <button 
                   onClick={() => {
                     setRepairQueryText('');
-                    setRepairQueryStatus('待派单');
+                    setRepairQueryStatus('全部');
+                    setRepairQueryStartDate('2026-10-01');
+                    setRepairQueryEndDate('2026-11-30');
                     triggerToast('已重置查询条件');
                   }}
                   className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer"
@@ -2685,7 +2684,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {repairOrderList.slice((repairOrderPage - 1) * 10, repairOrderPage * 10).map((item, index) => (
+                    {filteredRepairOrderList.slice((repairOrderPage - 1) * 10, repairOrderPage * 10).map((item, index) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{(repairOrderPage - 1) * 10 + index + 1}</td>
                         <td className="px-4 py-3.5 font-bold text-cyan-300">{item.code}</td>
@@ -2768,7 +2767,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="p-4 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between text-xs font-mono text-slate-400">
                 <div className="flex items-center gap-2">
                   <span>总共</span>
-                  <span className="text-cyan-300 font-bold">{repairOrderList.length}</span>
+                  <span className="text-cyan-300 font-bold">{filteredRepairOrderList.length}</span>
                   <span>条</span>
                 </div>
 
@@ -2780,7 +2779,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   >
                     上一页
                   </button>
-                  {Array.from({ length: Math.ceil(repairOrderList.length / 10) }, (_, i) => i + 1).map(p => (
+                  {Array.from({ length: Math.ceil(filteredRepairOrderList.length / 10) }, (_, i) => i + 1).map(p => (
                     <button
                       key={p}
                       onClick={() => setRepairOrderPage(p)}
@@ -2794,8 +2793,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </button>
                   ))}
                   <button 
-                    disabled={repairOrderPage >= Math.ceil(repairOrderList.length / 10)}
-                    onClick={() => setRepairOrderPage(p => Math.min(Math.ceil(repairOrderList.length / 10), p + 1))}
+                    disabled={repairOrderPage >= Math.ceil(filteredRepairOrderList.length / 10)}
+                    onClick={() => setRepairOrderPage(p => Math.min(Math.ceil(filteredRepairOrderList.length / 10), p + 1))}
                     className="px-3 py-1 rounded bg-[#081b42] border border-[#133063] text-slate-300 hover:bg-[#0c285e] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     下一页

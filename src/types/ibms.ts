@@ -297,6 +297,33 @@ export interface InspectionRecordSummary {
   inProgress: number; // 本月进行中数
 }
 
+// 维修工单列表项（设备运维-维修工单页表格行）
+export interface RepairWorkOrderListItem {
+  id: string;
+  code: string;       // 工单号
+  type: string;       // 工单类型：维修工单_设备类型
+  reporter: string;   // 提单人
+  company: string;    // 所属公司
+  reportTime: string; // 提单时间 YYYY-MM-DD HH:mm:ss
+  assignee: string;   // 接单人（未派单为 --）
+  status: '待派单' | '处理中' | '已完成' | '挂单'; // 工单状态
+}
+
+// 维修工单查询条件
+export interface RepairWorkOrderQuery {
+  keyword: string;   // 提单人 / 工单号关键字（为空不过滤）
+  status: string;    // 工单状态（全部不过滤）
+  startDate: string; // 提单日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 提单日期上限 YYYY-MM-DD（为空不过滤）
+}
+
+// 维修工单统计
+export interface RepairWorkOrderSummary {
+  total: number;     // 报修总数
+  pending: number;   // 待处理派单数
+  completed: number; // 已闭环完成数
+}
+
 // 维保记录列表项（设备维保-维保记录页表格行）
 export interface MaintenanceRecordListItem {
   id: string;
