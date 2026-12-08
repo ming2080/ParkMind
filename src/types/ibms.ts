@@ -637,3 +637,20 @@ export interface CyclePlanSummary {
   checked: number; // 已勾选数
   unchecked: number; // 未勾选数
 }
+
+// 系统管理-部门管理（人员配置-部门管理页行）
+export interface Department {
+  id: string;
+  name: string;      // 部门名称
+  manager: string;   // 负责人
+  func: string;      // 部门功能
+  phone: string;     // 联系电话
+  count: number;     // 部门人数
+  location: string;  // 办公地点
+}
+
+// 部门管理统计
+export interface DepartmentSummary {
+  totalDepartments: number; // 部门总数
+  totalStaff: number;       // 部门总人数（各部门人数求和）
+}

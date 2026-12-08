@@ -49,7 +49,8 @@ import {
   ZoomOut,
   ChevronUp
 } from 'lucide-react';
-import { AuditLog, UserAccount, SystemParam } from '../types/ibms';
+import { AuditLog, UserAccount, SystemParam, Department } from '../types/ibms';
+import { DEPARTMENTS, calcDepartmentSummary, getDepartmentNames } from '../data/departments';
 
 interface SystemViewProps {
   logs: AuditLog[];
@@ -787,20 +788,10 @@ export const SystemView: React.FC<SystemViewProps> = ({
   ]);
 
   // ================= 6. 人员配置 -> 部门管理 (Matching screenshot image_ea2ff334.png) =================
-  const [departmentList, setDepartmentList] = useState([
-    { id: 'd-1', name: '工程部', manager: '刘卫军', func: '负责园区工程维修', phone: '13242772221', count: 12, location: '1栋1层103' },
-    { id: 'd-2', name: '工程一队', manager: '刘卫军', func: '负责BA设备运维', phone: '13898912334', count: 7, location: '1栋1层103' },
-    { id: 'd-3', name: '安保部', manager: '张小明', func: '负责园区安全管理', phone: '13568844566', count: 8, location: '1栋1层104' },
-    { id: 'd-4', name: '安保二队', manager: '李大军', func: '负责园区消防安全', phone: '132567894467', count: 4, location: '1栋1层104' },
-    { id: 'd-5', name: '调度指挥中心', manager: '张工', func: '负责全局IBMS应急指挥与派单', phone: '13911223344', count: 15, location: '2栋3层301' },
-    { id: 'd-6', name: '暖通维保工程队', manager: '陈工', func: '负责冷热源主机与空调保养', phone: '13822334455', count: 10, location: '1栋1层105' },
-    { id: 'd-7', name: '变配电工程组', manager: '赵工', func: '负责高低压配电与电力变压器', phone: '13733445566', count: 8, location: '地下1层B102' },
-    { id: 'd-8', name: '给排水维保组', manager: '王工', func: '负责给排水管道与水箱检测', phone: '13644556677', count: 6, location: '地下1层B105' },
-    { id: 'd-9', name: '综合能耗优化组', manager: '周工', func: '负责能耗分项计量与碳排统计', phone: '13555667788', count: 5, location: '2栋2层208' },
-    { id: 'd-10', name: '环境与保洁组', manager: '孙主管', func: '负责公共区域卫生与垃圾分类', phone: '13466778899', count: 20, location: '1栋1层101' },
-    { id: 'd-11', name: '弱电智能化运维队', manager: '钱工', func: '负责传感器门禁与网络设备', phone: '13377889900', count: 9, location: '2栋3层302' },
-    { id: 'd-12', name: '行政综合后勤部', manager: '吴经理', func: '负责园区后勤保障与会务支持', phone: '13288990011', count: 11, location: '2栋1层102' },
-  ]);
+  const [departmentList, setDepartmentList] = useState<Department[]>(DEPARTMENTS);
+
+  // 部门汇总：部门总数与人员总数由部门列表推导，增删部门后联动更新
+  const deptSummary = calcDepartmentSummary(departmentList);
 
   const [deptCurrentPage, setDeptCurrentPage] = useState(1);
   const deptPageSize = 10;
@@ -2738,7 +2729,9 @@ export const SystemView: React.FC<SystemViewProps> = ({
               {/* Table Footer matching screenshot image_ea2ff334.png */}
               <div className="p-3 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between gap-3 text-xs font-sans text-slate-400">
                 <div className="flex items-center gap-2">
-                  <span>总共 <strong className="text-cyan-300">{departmentList.length}</strong> 条</span>
+                  <span>总共 <strong className="text-cyan-300">{deptSummary.totalDepartments}</strong> 条</span>
+                  <span className="text-slate-600">|</span>
+                  <span>部门总人数 <strong className="text-cyan-300">{deptSummary.totalStaff}</strong> 人</span>
                   <span className="text-slate-600">|</span>
                   <span className="px-2 py-0.5 bg-[#081a3d] border border-[#1b448a] rounded text-slate-300 font-mono">
                     每页显示 10 条
@@ -2819,14 +2812,9 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   className="bg-[#081b40] border border-[#133063] text-cyan-200 px-3 py-1.5 rounded focus:outline-none focus:border-cyan-400 cursor-pointer"
                 >
                   <option value="全部">全部部门</option>
-                  <option value="工程部">工程部</option>
-                  <option value="工程一队">工程一队</option>
-                  <option value="安保部">安保部</option>
-                  <option value="安保二队">安保二队</option>
-                  <option value="调度指挥中心">调度指挥中心</option>
-                  <option value="暖通维保工程队">暖通维保工程队</option>
-                  <option value="变配电工程组">变配电工程组</option>
-                  <option value="行政综合后勤部">行政综合后勤部</option>
+                  {getDepartmentNames(departmentList).map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
                 </select>
 
                 <select
@@ -5551,14 +5539,9 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     onChange={e => setFormStaffDept(e.target.value)}
                     className="flex-1 bg-[#030a1c] border border-slate-700 rounded px-3 py-1.5 text-cyan-200 focus:outline-none focus:border-cyan-400 cursor-pointer"
                   >
-                    <option value="工程部">工程部</option>
-                    <option value="工程一队">工程一队</option>
-                    <option value="安保部">安保部</option>
-                    <option value="安保二队">安保二队</option>
-                    <option value="调度指挥中心">调度指挥中心</option>
-                    <option value="暖通维保工程队">暖通维保工程队</option>
-                    <option value="变配电工程组">变配电工程组</option>
-                    <option value="行政综合后勤部">行政综合后勤部</option>
+                    {getDepartmentNames(departmentList).map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -5766,14 +5749,9 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     onChange={e => setFormStaffDept(e.target.value)}
                     className="flex-1 bg-[#030a1c] border border-slate-700 rounded px-3 py-1.5 text-cyan-200 focus:outline-none focus:border-cyan-400 cursor-pointer"
                   >
-                    <option value="工程部">工程部</option>
-                    <option value="工程一队">工程一队</option>
-                    <option value="安保部">安保部</option>
-                    <option value="安保二队">安保二队</option>
-                    <option value="调度指挥中心">调度指挥中心</option>
-                    <option value="暖通维保工程队">暖通维保工程队</option>
-                    <option value="变配电工程组">变配电工程组</option>
-                    <option value="行政综合后勤部">行政综合后勤部</option>
+                    {getDepartmentNames(departmentList).map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
                   </select>
                 </div>
 
