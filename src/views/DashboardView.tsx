@@ -39,6 +39,13 @@ import {
   sortSpatialAlarmRankings,
   sumDeviceCategoryCount,
 } from '../data/dashboardStats';
+import {
+  BASELINE_LIFESPAN_YEARS,
+  INITIAL_DEVICE_LIFECYCLE,
+  calcLifecycleHeightPercent,
+  formatDeviceLifecycleDuration,
+  summarizeDeviceLifecycle,
+} from '../data/deviceLifecycle';
 
 interface DashboardViewProps {
   alarms: AlarmItem[];
@@ -110,25 +117,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     pct: calcDeviceCategoryShare(item.count, deviceCategoryTotal),
   }));
 
-  // Lifecycle dataset (from prototype)
-  const lifecycleData = [
-    { name: '人行闸机', duration: '8年0月', segments: 24, totalSegments: 24, color: '#06b6d4' },
-    { name: '车行闸机', duration: '4年0月', segments: 14, totalSegments: 24, color: '#06b6d4' },
-    { name: '周界入侵...', duration: '3年2月', segments: 10, totalSegments: 24, color: '#06b6d4' },
-    { name: '摄像头', duration: '3年2月', segments: 10, totalSegments: 24, color: '#06b6d4' },
-    { name: '门禁', duration: '3年2月', segments: 10, totalSegments: 24, color: '#06b6d4' },
-    { name: '其它', duration: '3年2月', segments: 10, totalSegments: 24, color: '#06b6d4' },
-  ];
-
-  // Alarm Types (Radar Axes)
-  const alarmTypesData = [
-    { label: '设备故障', value: 100, max: 100 },
-    { label: '人员黑名单', value: 50, max: 100 },
-    { label: '其它', value: 75, max: 100 },
-    { label: '环境异常', value: 50, max: 100 },
-    { label: '消防告警', value: 35, max: 100 },
-    { label: '周界入侵', value: 75, max: 100 },
-  ];
+  // Lifecycle dataset (from data/deviceLifecycle; 平均役龄、设计寿命占比与役龄评估由数据算出)
+  const [lifecycleData] = useState(INITIAL_DEVICE_LIFECYCLE);
+  const lifecycleSummary = summarizeDeviceLifecycle(lifecycleData);
 
   // Spatial Alarm Ranking dataset (from data/dashboardStats; 名次与比例由次数算出)
   const [spatialRankings] = useState(INITIAL_SPATIAL_ALARM_RANKINGS);
@@ -4036,19 +4027,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white tracking-wide">设备运行役龄与健康评估</span>
                     <span className="px-1.5 py-0.2 text-[9px] bg-blue-950/80 text-blue-300 border border-blue-500/40 rounded">
-                      基准寿命 8年
+                      基准寿命 {BASELINE_LIFESPAN_YEARS}年
                     </span>
                   </div>
-                  <span className="text-[10px] text-cyan-300 font-mono">役龄评估: 良好</span>
+                  <span className="text-[10px] text-cyan-300 font-mono">役龄评估: {lifecycleSummary.health}</span>
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-400 mb-1 px-1 py-1 rounded-lg bg-[#05112e]/60 border border-[#14366e]/40">
                   <span className="text-[11px]">全网设备平均役龄</span>
                   <div className="flex items-baseline gap-1 font-mono">
                     <span className="text-cyan-400 font-extrabold text-sm drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]">
-                      4 年 0 月
+                      {lifecycleSummary.averageYears} 年 {lifecycleSummary.averageMonths} 月
                     </span>
-                    <span className="text-[10px] text-slate-400 font-sans">(50% 设计寿命)</span>
+                    <span className="text-[10px] text-slate-400 font-sans">({Math.round(lifecycleSummary.averageShare * 100)}% 设计寿命)</span>
                   </div>
                 </div>
 
@@ -4056,12 +4047,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="flex-1 flex flex-col justify-end pt-1 min-h-0">
                   <div className="flex items-end justify-between gap-1.5 h-28 px-1 border-b border-[#1b3f7a]/60 pb-1">
                     {lifecycleData.map((item, idx) => {
-                      const heightPercent = Math.min(100, Math.round((item.segments / item.totalSegments) * 100));
+                      const heightPercent = calcLifecycleHeightPercent(item);
                       const isHigh = item.segments >= 14;
                       return (
                         <div key={idx} className="flex-1 flex flex-col items-center justify-end h-full group">
                           <span className={`text-[9.5px] font-mono font-bold mb-1 whitespace-nowrap ${isHigh ? 'text-amber-300' : 'text-cyan-300'}`}>
-                            {item.duration.replace('年', 'Y').replace('月', 'M')}
+                            {formatDeviceLifecycleDuration(item).replace('年', 'Y').replace('月', 'M')}
                           </span>
 
                           <div className="w-full max-w-[24px] h-20 bg-[#05112e] rounded-t-md relative flex items-end overflow-hidden border border-[#163b78]/50">

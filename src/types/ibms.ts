@@ -654,3 +654,21 @@ export interface DepartmentSummary {
   totalDepartments: number; // 部门总数
   totalStaff: number;       // 部门总人数（各部门人数求和）
 }
+
+// 驾驶舱设备运行役龄（设备运行役龄与健康评估卡片）
+export interface DeviceLifecycleStat {
+  name: string;       // 设备分类名称
+  years: number;      // 已运行年数
+  months: number;     // 已运行月数（0–11）
+  segments: number;   // 柱高段数（0–24，对应 8 年基准寿命）
+  totalSegments: number; // 段数上限
+  color: string;      // 柱体配色
+}
+
+// 驾驶舱设备役龄汇总
+export interface DeviceLifecycleSummary {
+  averageYears: number;  // 平均役龄年数
+  averageMonths: number; // 平均役龄月数（0–11）
+  averageShare: number;  // 平均役龄占设计寿命比例（0–1）
+  health: string;        // 役龄评估：良好 / 关注
+}
