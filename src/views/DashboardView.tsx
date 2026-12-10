@@ -46,6 +46,12 @@ import {
   formatDeviceLifecycleDuration,
   summarizeDeviceLifecycle,
 } from '../data/deviceLifecycle';
+import {
+  INITIAL_SPACE_TYPES,
+  calcSpaceTypeRingDash,
+  calcSpaceTypeShare,
+  sumSpaceTypeArea,
+} from '../data/spaceTypes';
 
 interface DashboardViewProps {
   alarms: AlarmItem[];
@@ -126,6 +132,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const sortedSpatialRankings = sortSpatialAlarmRankings(spatialRankings);
   const spatialRankingMax = maxSpatialAlarmCount(sortedSpatialRankings);
   const topRankingBuilding = sortedSpatialRankings[0]?.location.split('-')[0] ?? '';
+
+  // Space Type dataset (from data/spaceTypes; 总面积、占比与圆环弧长由面积算出)
+  const [spaceTypes] = useState(INITIAL_SPACE_TYPES);
+  const spaceTypeTotal = sumSpaceTypeArea(spaceTypes);
+  const spaceTypesWithShare = spaceTypes.map((item) => ({
+    ...item,
+    pct: calcSpaceTypeShare(item.area, spaceTypeTotal),
+    dash: calcSpaceTypeRingDash(item, spaceTypeTotal),
+  }));
 
   // Digital Twin Campus Hotspots
   const buildingHotspots = [
@@ -267,7 +282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="w-84 xl:w-96 flex flex-col gap-3 shrink-0 pointer-events-auto">
           {activeHudTab === '空间数据' ? (
             <>
-              {/* CARD 1: 全域楼宇空间业态类型结构分析 (原空间类型占比分析 - 保留 30%出租/3000, 25%驻户/2500, 15%公共/1500, 30%其它/3000, 总10000m², 升级4阶极坐标光环) */}
+              {/* CARD 1: 全域楼宇空间业态类型结构分析 (业态面积见 data/spaceTypes，总面积、占比与圆环弧长由面积算出) */}
               <div className="bg-[#07173b]/85 backdrop-blur-md border border-[#1b448a]/80 rounded-2xl p-3.5 shadow-2xl flex-1 flex flex-col min-h-0 justify-between">
                 <div className="flex items-center justify-between text-xs mb-1">
                   <div className="flex items-center gap-2">
@@ -299,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         fill="none"
                         stroke="#f97316"
                         strokeWidth="6"
-                        strokeDasharray="105.5 351.8"
+                        strokeDasharray={spaceTypesWithShare[0].dash}
                         strokeLinecap="round"
                         filter="url(#spatialTypeGlow)"
                       />
@@ -311,7 +326,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         fill="none"
                         stroke="#8b5cf6"
                         strokeWidth="6"
-                        strokeDasharray="70.7 282.7"
+                        strokeDasharray={spaceTypesWithShare[1].dash}
                         strokeLinecap="round"
                         filter="url(#spatialTypeGlow)"
                       />
@@ -323,7 +338,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         fill="none"
                         stroke="#06b6d4"
                         strokeWidth="6"
-                        strokeDasharray="32.0 213.6"
+                        strokeDasharray={spaceTypesWithShare[2].dash}
                         strokeLinecap="round"
                         filter="url(#spatialTypeGlow)"
                       />
@@ -335,7 +350,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         fill="none"
                         stroke="#22c55e"
                         strokeWidth="5"
-                        strokeDasharray="43.3 144.5"
+                        strokeDasharray={spaceTypesWithShare[3].dash}
                         strokeLinecap="round"
                         filter="url(#spatialTypeGlow)"
                       />
@@ -344,7 +359,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {/* Center Total Area Counter (总面积: 10000 m²) */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                       <span className="text-lg font-black font-mono text-white leading-tight drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">
-                        10000
+                        {spaceTypeTotal}
                       </span>
                       <span className="text-[8.5px] text-cyan-300 font-sans font-bold">
                         总面积 m²
@@ -354,12 +369,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   {/* Right Legend Cards (Original 4 category values) */}
                   <div className="flex-1 flex flex-col justify-around text-xs space-y-1 min-w-0">
-                    {[
-                      { name: '出租空间', pct: '30%', area: 3000, color: '#f97316' },
-                      { name: '驻户空间', pct: '25%', area: 2500, color: '#8b5cf6' },
-                      { name: '公共空间', pct: '15%', area: 1500, color: '#06b6d4' },
-                      { name: '其它空间', pct: '30%', area: 3000, color: '#22c55e' },
-                    ].map((item, idx) => (
+                    {spaceTypesWithShare.map((item, idx) => (
                       <div 
                         key={idx} 
                         className="flex items-center justify-between px-2 py-0.5 rounded-lg bg-[#05112e]/70 border border-[#14366e]/60 hover:border-cyan-400/40 transition-colors"

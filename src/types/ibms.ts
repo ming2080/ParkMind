@@ -672,3 +672,11 @@ export interface DeviceLifecycleSummary {
   averageShare: number;  // 平均役龄占设计寿命比例（0–1）
   health: string;        // 役龄评估：良好 / 关注
 }
+
+// 驾驶舱楼宇空间业态类型（全域楼宇空间业态类型结构分析卡片）
+export interface SpaceTypeStat {
+  name: string;  // 业态名称
+  area: number;  // 该业态面积（m²）
+  color: string; // 图例与圆环配色
+  radius: number; // 同心圆环半径
+}
