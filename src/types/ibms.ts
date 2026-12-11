@@ -680,3 +680,37 @@ export interface SpaceTypeStat {
   color: string; // 图例与圆环配色
   radius: number; // 同心圆环半径
 }
+
+// 图形化控制-室外景观照明回路节点
+export interface LandscapeLightingNode {
+  id: string;        // 回路编号
+  name: string;      // 回路名称
+  code: string;      // 设备编码
+  typeId: string;    // 设备类型ID
+  x: number;         // 园区平面图横坐标（%）
+  y: number;         // 园区平面图纵坐标（%）
+  faultAlarm: number; // 回路故障告警（0：正常）
+  manualAuto: number; // 回路手自动状态（0：自动）
+  defaultState: '开' | '关'; // 回路默认启停状态
+}
+
+// 图形化控制-室外泛光照明回路节点
+export interface FloodLightingNode {
+  id: string;        // 回路编号
+  name: string;      // 回路名称
+  code: string;      // 设备编码
+  typeId: string;    // 设备类型ID
+  x: number;         // 园区平面图横坐标（%）
+  y: number;         // 园区平面图纵坐标（%）
+  defaultBmsMode: number;    // 默认 BA/BMS 模式（0：BA）
+  defaultNightStatus: number; // 默认夜景照明状态（0：关）
+  desc: string;      // 泛光位置描述
+}
+
+// 室外照明汇总：景观回路总数/已开启/已关闭与泛光回路总数
+export interface OutdoorLightingSummary {
+  landscapeTotal: number; // 景观照明回路总数
+  landscapeOn: number;    // 景观照明已开启回路数
+  landscapeOff: number;   // 景观照明已关闭回路数
+  floodTotal: number;     // 泛光照明回路总数
+}

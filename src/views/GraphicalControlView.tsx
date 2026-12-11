@@ -43,6 +43,12 @@ import {
   Tv
 } from 'lucide-react';
 import { DeviceItem, SubsystemType } from '../types/ibms';
+import {
+  FLOOD_LIGHTING_NODES,
+  LANDSCAPE_LIGHTING_NODES,
+  buildLandscapeSwitchStates,
+  summarizeOutdoorLighting,
+} from '../data/outdoorLighting';
 
 interface GraphicalControlViewProps {
   devices: DeviceItem[];
@@ -660,54 +666,17 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
   const activeLightingNode = currentLightingNodes.find(l => l.id === selectedLightingId) || currentLightingNodes[0];
 
   // 9. Outdoor Landscape Lighting State & Nodes (景观照明 matching screenshot image_aa730709.png)
-  const landscapeLightingNodes = [
-    { id: 'll-01', name: '室外景观照明01', code: 'B01_F02_003_Canner_00036', typeId: 'DTY_Aprow', x: 56.8, y: 19.4, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-02', name: '室外景观照明02', code: 'B01_F02_003_Canner_00037', typeId: 'DTY_Aprow', x: 46.8, y: 23.4, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-03', name: '室外景观照明03', code: 'B01_F02_003_Canner_00038', typeId: 'DTY_Aprow', x: 31.8, y: 29.5, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-04', name: '室外景观照明04', code: 'B01_F02_003_Canner_00039', typeId: 'DTY_Aprow', x: 20.3, y: 34.3, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-05', name: '室外景观照明05', code: 'B01_F02_003_Canner_00040', typeId: 'DTY_Aprow', x: 26.0, y: 44.5, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-06', name: '室外景观照明06', code: 'B01_F02_003_Canner_00041', typeId: 'DTY_Aprow', x: 31.8, y: 54.2, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-07', name: '室外景观照明07', code: 'B01_F02_003_Canner_00042', typeId: 'DTY_Aprow', x: 36.8, y: 63.8, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-08', name: '室外景观照明08', code: 'B01_F02_003_Canner_00043', typeId: 'DTY_Aprow', x: 42.8, y: 73.0, faultAlarm: 0, manualAuto: 0, defaultState: '开' as const },
-    { id: 'll-09', name: '室外景观照明09', code: 'B01_F02_003_Canner_00044', typeId: 'DTY_Aprow', x: 56.4, y: 61.8, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-    { id: 'll-10', name: '室外景观照明10', code: 'B01_F02_003_Canner_00045', typeId: 'DTY_Aprow', x: 76.5, y: 45.8, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-    { id: 'll-11', name: '室外景观照明11', code: 'B01_F02_003_Canner_00046', typeId: 'DTY_Aprow', x: 87.8, y: 36.5, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-    { id: 'll-12', name: '室外景观照明12', code: 'B01_F02_003_Canner_00047', typeId: 'DTY_Aprow', x: 76.8, y: 30.2, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-    { id: 'll-13', name: '室外景观照明13', code: 'B01_F02_003_Canner_00048', typeId: 'DTY_Aprow', x: 69.2, y: 25.8, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-    { id: 'll-14', name: '室外景观照明14', code: 'B01_F02_003_Canner_00049', typeId: 'DTY_Aprow', x: 63.5, y: 22.8, faultAlarm: 0, manualAuto: 0, defaultState: '关' as const },
-  ];
+  const landscapeLightingNodes = LANDSCAPE_LIGHTING_NODES;
 
   const [selectedLandscapeId, setSelectedLandscapeId] = useState<string>('ll-01');
-  const [landscapeSwitchStates, setLandscapeSwitchStates] = useState<Record<string, '开' | '关'>>({
-    'll-01': '开',
-    'll-02': '开',
-    'll-03': '开',
-    'll-04': '开',
-    'll-05': '开',
-    'll-06': '开',
-    'll-07': '开',
-    'll-08': '开',
-    'll-09': '关',
-    'll-10': '关',
-    'll-11': '关',
-    'll-12': '关',
-    'll-13': '关',
-    'll-14': '关',
-  });
+  const [landscapeSwitchStates, setLandscapeSwitchStates] = useState<Record<string, '开' | '关'>>(buildLandscapeSwitchStates());
 
   const activeLandscapeNode = landscapeLightingNodes.find(l => l.id === selectedLandscapeId) || landscapeLightingNodes[0];
   const activeLandscapeSwitch = landscapeSwitchStates[activeLandscapeNode.id] || activeLandscapeNode.defaultState;
+  const outdoorLightingSummary = summarizeOutdoorLighting(landscapeLightingNodes, landscapeSwitchStates, FLOOD_LIGHTING_NODES);
 
   // 10. Outdoor Flood Lighting State & Nodes (泛光照明 matching screenshot image_86cadfa9.png)
-  const floodLightingNodes = [
-    { id: 'fl-01', name: '室外泛光照明01', code: 'B01_F02_003_Canner_00036', typeId: 'DTY_Aprow', x: 47.5, y: 61.2, defaultBmsMode: 0, defaultNightStatus: 0, desc: '南区1号主厂房立面泛光' },
-    { id: 'fl-02', name: '室外泛光照明02', code: 'B01_F02_003_Canner_00037', typeId: 'DTY_Aprow', x: 53.6, y: 27.2, defaultBmsMode: 0, defaultNightStatus: 0, desc: '北区综合车间泛光' },
-    { id: 'fl-03', name: '室外泛光照明03', code: 'B01_F02_003_Canner_00038', typeId: 'DTY_Aprow', x: 59.4, y: 31.8, defaultBmsMode: 0, defaultNightStatus: 0, desc: '东北仓储厂房泛光' },
-    { id: 'fl-04', name: '室外泛光照明04', code: 'B01_F02_003_Canner_00039', typeId: 'DTY_Aprow', x: 70.8, y: 38.6, defaultBmsMode: 0, defaultNightStatus: 0, desc: '智能物流中心立面泛光' },
-    { id: 'fl-05', name: '室外泛光照明05', code: 'B01_F02_003_Canner_00040', typeId: 'DTY_Aprow', x: 58.8, y: 47.8, defaultBmsMode: 0, defaultNightStatus: 0, desc: '中心环岛景观泛光' },
-    { id: 'fl-06', name: '室外泛光照明06', code: 'B01_F02_003_Canner_00041', typeId: 'DTY_Aprow', x: 38.0, y: 53.0, defaultBmsMode: 0, defaultNightStatus: 0, desc: '西侧测试车间泛光' },
-    { id: 'fl-07', name: '室外泛光照明07', code: 'B01_F02_003_Canner_00042', typeId: 'DTY_Aprow', x: 31.5, y: 44.0, defaultBmsMode: 0, defaultNightStatus: 0, desc: '西北装配中心泛光' },
-  ];
+  const floodLightingNodes = FLOOD_LIGHTING_NODES;
 
   const [selectedFloodId, setSelectedFloodId] = useState<string>('fl-01');
   const [floodBmsModes, setFloodBmsModes] = useState<Record<string, number>>({});
@@ -6333,6 +6302,13 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                       {activeLandscapeSwitch === '开' ? 1 : 0}
                     </span>
                   </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-sans">回路统计:</span>
+                    <span className="text-cyan-300 font-bold font-mono">
+                      已开启 {outdoorLightingSummary.landscapeOn} / 共 {outdoorLightingSummary.landscapeTotal} 回路
+                    </span>
+                  </div>
                 </div>
 
                 {/* Header 2: ■ 设备控制 */}
@@ -6442,6 +6418,11 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400 font-sans">夜景照明系统状态:</span>
                     <span className="text-cyan-300 font-bold font-mono">{activeFloodNightStatus}</span>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-sans">泛光回路总数:</span>
+                    <span className="text-cyan-300 font-bold font-mono">共 {outdoorLightingSummary.floodTotal} 回路</span>
                   </div>
                 </div>
 
