@@ -714,3 +714,30 @@ export interface OutdoorLightingSummary {
   landscapeOff: number;   // 景观照明已关闭回路数
   floodTotal: number;     // 泛光照明回路总数
 }
+
+// 系统管理-权限管理-角色绑定用户
+export interface RoleUserItem {
+  id: string;      // 用户编号
+  name: string;    // 用户姓名
+  account: string; // 登录账号
+  dept: string;    // 所属部门
+}
+
+// 系统管理-权限管理-角色记录
+export interface RoleRecord {
+  id: string;                    // 角色编号
+  name: string;                  // 角色名称
+  desc: string;                  // 角色说明
+  createTime: string;            // 创建时间
+  status: '启用' | '停用';       // 角色状态
+  permissions: string[];         // 已授权功能点
+  boundUsers: RoleUserItem[];    // 绑定用户
+}
+
+// 角色汇总：角色总数、启用/停用数与绑定用户总数
+export interface RoleSummary {
+  totalRoles: number;      // 角色总数
+  enabledRoles: number;    // 启用角色数
+  disabledRoles: number;   // 停用角色数
+  totalBoundUsers: number; // 绑定用户总数
+}
