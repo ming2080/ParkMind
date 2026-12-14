@@ -734,6 +734,30 @@ export interface RoleRecord {
   boundUsers: RoleUserItem[];    // 绑定用户
 }
 
+// 系统管理-人员配置-人员档案
+export interface StaffRecord {
+  id: string;                          // 人员编号
+  name: string;                        // 人员姓名
+  avatar: string;                      // 人脸图像
+  dept: string;                        // 所属部门
+  gender: '男' | '女';                 // 性别
+  idCard: string;                      // 身份证号
+  phone: string;                       // 手机号码
+  status: '在职' | '离职';             // 在职状态
+  enablePhoneLogin: '启用' | '禁止';   // 手机登录
+  password?: string;                   // 登录密码
+}
+
+// 人员汇总：人员总数、在职/离职数、男女数与手机登录启用数
+export interface StaffSummary {
+  totalStaff: number;        // 人员总数
+  activeStaff: number;       // 在职人数
+  resignedStaff: number;     // 离职人数
+  maleStaff: number;         // 男性人数
+  femaleStaff: number;       // 女性人数
+  phoneLoginEnabled: number; // 手机登录启用人数
+}
+
 // 角色汇总：角色总数、启用/停用数与绑定用户总数
 export interface RoleSummary {
   totalRoles: number;      // 角色总数

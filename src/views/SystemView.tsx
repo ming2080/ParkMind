@@ -49,9 +49,10 @@ import {
   ZoomOut,
   ChevronUp
 } from 'lucide-react';
-import { AuditLog, UserAccount, SystemParam, Department, RoleRecord } from '../types/ibms';
+import { AuditLog, UserAccount, SystemParam, Department, RoleRecord, StaffRecord } from '../types/ibms';
 import { DEPARTMENTS, calcDepartmentSummary, getDepartmentNames } from '../data/departments';
 import { ROLES, calcRoleSummary } from '../data/roles';
+import { STAFF, calcStaffSummary, filterStaff } from '../data/staff';
 
 interface SystemViewProps {
   logs: AuditLog[];
@@ -810,46 +811,10 @@ export const SystemView: React.FC<SystemViewProps> = ({
   const [formDeptLocation, setFormDeptLocation] = useState('');
 
   // ================= 7. 人员配置 -> 人员列表 (Matching image_25d217e6.png & image_86668fec.png) =================
-  interface StaffRecord {
-    id: string;
-    name: string;
-    avatar: string;
-    dept: string;
-    gender: '男' | '女';
-    idCard: string;
-    phone: string;
-    status: '在职' | '离职';
-    enablePhoneLogin: '启用' | '禁止';
-    password?: string;
-  }
+  const [staffDataList, setStaffDataList] = useState<StaffRecord[]>(STAFF);
 
-  const [staffDataList, setStaffDataList] = useState<StaffRecord[]>([
-    { id: 'stf-1', name: '刘卫军', avatar: '/assets/images/chinese_man1.jpg', dept: '工程部', gender: '男', idCard: '430423198503038231', phone: '13242772221', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-2', name: '刘卫军', avatar: '/assets/images/chinese_man2.jpg', dept: '工程部', gender: '男', idCard: '430423198803128232', phone: '13823167888', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-3', name: '张小明', avatar: '/assets/images/chinese_man3.jpg', dept: '安保部', gender: '男', idCard: '431423198707058231', phone: '12567567988', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-4', name: '李大军', avatar: '/assets/images/chinese_man4.jpg', dept: '安保部', gender: '男', idCard: '431423199701057233', phone: '13111567985', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-5', name: '张工', avatar: '/assets/images/chinese_man1.jpg', dept: '调度指挥中心', gender: '男', idCard: '430423198605151234', phone: '13911223344', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-6', name: '王燕', avatar: '/assets/images/chinese_woman1.jpg', dept: '行政综合后勤部', gender: '女', idCard: '430423199208203344', phone: '13822334455', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-7', name: '陈志强', avatar: '/assets/images/chinese_man2.jpg', dept: '工程部', gender: '男', idCard: '430423198911124455', phone: '13733445566', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-8', name: '赵金花', avatar: '/assets/images/chinese_woman2.jpg', dept: '工程部', gender: '女', idCard: '430423199403065566', phone: '13644556677', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-9', name: '周明', avatar: '/assets/images/chinese_man3.jpg', dept: '工程部', gender: '男', idCard: '430423198307186677', phone: '13555667788', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-10', name: '孙立新', avatar: '/assets/images/chinese_man4.jpg', dept: '工程部', gender: '男', idCard: '430423199009097788', phone: '13466778899', status: '离职', enablePhoneLogin: '禁止', password: '******' },
-    { id: 'stf-11', name: '钱文波', avatar: '/assets/images/chinese_man1.jpg', dept: '安保部', gender: '男', idCard: '430423198712258899', phone: '13377889900', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-12', name: '吴丽', avatar: '/assets/images/chinese_woman3.jpg', dept: '安保部', gender: '女', idCard: '430423199504149900', phone: '13288990011', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-13', name: '郑海清', avatar: '/assets/images/chinese_man2.jpg', dept: '工程一队', gender: '男', idCard: '430423198805201122', phone: '13811223344', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-14', name: '冯秀兰', avatar: '/assets/images/chinese_woman1.jpg', dept: '行政综合后勤部', gender: '女', idCard: '430423199307152233', phone: '13722334455', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-15', name: '陈建国', avatar: '/assets/images/chinese_man3.jpg', dept: '暖通维保工程队', gender: '男', idCard: '430423198402103344', phone: '13633445566', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-16', name: '褚梅美', avatar: '/assets/images/chinese_woman2.jpg', dept: '调度指挥中心', gender: '女', idCard: '430423199609184455', phone: '13544556677', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-17', name: '卫宏伟', avatar: '/assets/images/chinese_man4.jpg', dept: '变配电工程组', gender: '男', idCard: '430423198211255566', phone: '13455667788', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-18', name: '蒋丽华', avatar: '/assets/images/chinese_woman3.jpg', dept: '安保二队', gender: '女', idCard: '430423199104086677', phone: '13366778899', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-19', name: '沈长青', avatar: '/assets/images/chinese_man1.jpg', dept: '工程一队', gender: '男', idCard: '430423198908307788', phone: '13277889900', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-20', name: '韩雪', avatar: '/assets/images/chinese_woman1.jpg', dept: '行政综合后勤部', gender: '女', idCard: '430423199412128899', phone: '13188990011', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-21', name: '杨光耀', avatar: '/assets/images/chinese_man2.jpg', dept: '安保二队', gender: '男', idCard: '430423198606069900', phone: '13099001122', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-22', name: '朱胜强', avatar: '/assets/images/chinese_man3.jpg', dept: '暖通维保工程队', gender: '男', idCard: '430423199010201011', phone: '13900112233', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-23', name: '秦红霞', avatar: '/assets/images/chinese_woman2.jpg', dept: '变配电工程组', gender: '女', idCard: '430423199301152122', phone: '13811223355', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-24', name: '尤勇', avatar: '/assets/images/chinese_man4.jpg', dept: '调度指挥中心', gender: '男', idCard: '430423198703223233', phone: '13722334466', status: '在职', enablePhoneLogin: '启用', password: '******' },
-    { id: 'stf-25', name: '许天明', avatar: '/assets/images/chinese_man1.jpg', dept: '工程部', gender: '男', idCard: '430423198509104344', phone: '13633445577', status: '在职', enablePhoneLogin: '启用', password: '******' },
-  ]);
+  // 人员汇总：人员总数、在职/离职数、男女数与手机登录启用数由人员列表推导，增删人员后联动更新
+  const staffSummary = calcStaffSummary(staffDataList);
 
   // Query state for Staff
   const [staffSearchDept, setStaffSearchDept] = useState('全部');
@@ -2646,12 +2611,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
 
         {/* ==================== 7. 人员配置 -> 人员列表 (Matching screenshots image_25d217e6.png & image_86668fec.png) ==================== */}
         {activeTertiary === '人员列表' && (() => {
-          const filteredStaffList = staffDataList.filter(s => {
-            if (staffSearchDept !== '全部' && s.dept !== staffSearchDept) return false;
-            if (staffSearchGender !== '全部' && s.gender !== staffSearchGender) return false;
-            if (staffSearchName.trim() && !s.name.includes(staffSearchName.trim())) return false;
-            return true;
-          });
+          const filteredStaffList = filterStaff(staffDataList, staffSearchDept, staffSearchGender, staffSearchName);
 
           const staffTotalPages = Math.ceil(filteredStaffList.length / staffPageSize) || 1;
           const paginatedStaff = filteredStaffList.slice((staffCurrentPage - 1) * staffPageSize, staffCurrentPage * staffPageSize);
@@ -2659,8 +2619,14 @@ export const SystemView: React.FC<SystemViewProps> = ({
           return (
             <div className="space-y-4">
               {/* Top Sub-tab Title */}
-              <div className="border-b border-[#133063] pb-2">
+              <div className="border-b border-[#133063] pb-2 flex items-center justify-between">
                 <span className="text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 pb-2 px-1">人员管理</span>
+                <span className="text-xs text-slate-400">
+                  共 <strong className="text-cyan-300">{staffSummary.totalStaff}</strong> 人
+                  （在职 <strong className="text-cyan-300">{staffSummary.activeStaff}</strong> / 离职 <strong className="text-cyan-300">{staffSummary.resignedStaff}</strong>），
+                  男 <strong className="text-cyan-300">{staffSummary.maleStaff}</strong> / 女 <strong className="text-cyan-300">{staffSummary.femaleStaff}</strong>，
+                  手机登录启用 <strong className="text-cyan-300">{staffSummary.phoneLoginEnabled}</strong> 人
+                </span>
               </div>
 
               {/* Query Bar */}
