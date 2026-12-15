@@ -765,3 +765,32 @@ export interface RoleSummary {
   disabledRoles: number;   // 停用角色数
   totalBoundUsers: number; // 绑定用户总数
 }
+
+// 故障告警列表项（设备告警-故障告警页表格行）
+export interface FaultAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '故障告警';      // 告警类型
+  deviceName: string;    // 故障设备
+  location: string;      // 具体安装位置
+  faultCode: string;     // 故障代码
+  faultDesc: string;     // 故障描述说明
+  impactLevel: string;   // 影响严重级别
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 故障告警查询条件
+export interface FaultAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 故障设备/编号/位置/故障代码/描述/影响级别关键字（包含匹配，为空不过滤）
+}
+
+// 故障告警统计
+export interface FaultAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}

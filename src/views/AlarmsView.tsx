@@ -79,6 +79,11 @@ import {
   filterPressureAlarms,
   summarizePressureAlarms,
 } from '../data/pressureAlarms';
+import {
+  INITIAL_FAULT_ALARMS,
+  filterFaultAlarms,
+  summarizeFaultAlarms,
+} from '../data/faultAlarms';
 import asianMaleImg from '../assets/images/asian_male_portrait_1794054874770.jpg';
 import asianFemaleImg from '../assets/images/asian_female_portrait_1794054893192.jpg';
 import asianGlassesImg from '../assets/images/asian_man_glasses_1794054909500.jpg';
@@ -395,34 +400,27 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
     [pressureAlarms, pressureQueryStartDate, pressureQueryEndDate, pressureQueryKeyword],
   );
 
-  // Fault Alarms (25 items)
-  const [faultAlarms, setFaultAlarms] = useState([
-    { id: 'flt-1', code: 'FLT-20261106-001', type: '故障告警', deviceName: '1#冷水机组压缩机', location: 'B1冷冻站机房', faultCode: 'ERR-COMP-301', faultDesc: '压缩机排气温度过高过载跳闸', impactLevel: '一级严重 (暖通冷源)', triggerTime: '2026-11-06 16:15', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'flt-2', code: 'FLT-20261106-002', type: '故障告警', deviceName: '2#客梯主控制器', location: 'T1大楼电梯机房', faultCode: 'ERR-ELEV-104', faultDesc: '门机锁抱闸门回路异常关断', impactLevel: '二级故障 (垂直交通)', triggerTime: '2026-11-06 13:40', status: '已处理', snapshot: asianMaleImg },
-    { id: 'flt-3', code: 'FLT-20261105-003', type: '故障告警', deviceName: '3#消防补水泵变频器', location: 'B2消防水泵房', faultCode: 'ERR-VFD-009', faultDesc: '变频器IGBT过流短路报警', impactLevel: '一级严重 (消防安防)', triggerTime: '2026-11-05 17:25', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'flt-4', code: 'FLT-20261105-004', type: '故障告警', deviceName: '变配电10kV高压开关柜', location: '10kV变电所', faultCode: 'ERR-SWG-202', faultDesc: 'SF6气体压力微漏低位报警', impactLevel: '特级电力基础设施', triggerTime: '2026-11-05 10:10', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'flt-5', code: 'FLT-20261104-005', type: '故障告警', deviceName: '地下车库排烟风机01', location: 'B1排烟风机房', faultCode: 'ERR-FAN-012', faultDesc: '电机风道风压开关故障', impactLevel: '二级故障 (防排烟)', triggerTime: '2026-11-04 15:50', status: '已处理', snapshot: asianMaleImg },
-    { id: 'flt-6', code: 'FLT-20261104-006', type: '故障告警', deviceName: '生活加压泵驱动器', location: 'B1生活水泵房', faultCode: 'ERR-PMP-005', faultDesc: '相间电压不平衡故障', impactLevel: '二级故障 (生活用水)', triggerTime: '2026-11-04 08:30', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'flt-7', code: 'FLT-20261103-007', type: '故障告警', deviceName: 'DALI智能照明主控', location: 'T2-3F照明配电箱', faultCode: 'ERR-LGT-031', faultDesc: 'DALI总线总电源短路', impactLevel: '三级故障 (公区照明)', triggerTime: '2026-11-03 16:10', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'flt-8', code: 'FLT-20261103-008', type: '故障告警', deviceName: 'AHU-03组合式空调箱', location: 'T1-4F空调机房', faultCode: 'ERR-AHU-007', faultDesc: '初效过滤器堵塞压差告警', impactLevel: '三级故障 (新风循环)', triggerTime: '2026-11-03 11:15', status: '已处理', snapshot: asianMaleImg },
-    { id: 'flt-9', code: 'FLT-20261102-009', type: '故障告警', deviceName: '污水提升泵02', location: 'B2地下集水坑', faultCode: 'ERR-STP-018', faultDesc: '电机热过载继电器动作', impactLevel: '二级故障 (防涝排污)', triggerTime: '2026-11-02 14:05', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'flt-10', code: 'FLT-20261101-010', type: '故障告警', deviceName: '锅炉点火控制器', location: '锅炉房控制室', faultCode: 'ERR-BLR-002', faultDesc: '燃气阀门反馈失灵', impactLevel: '一级严重 (冬季采暖)', triggerTime: '2026-11-01 09:40', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'flt-11', code: 'FLT-20261031-011', type: '故障告警', deviceName: '柴油发电机自动转换开关', location: '柴发配电间', faultCode: 'ERR-ATS-003', faultDesc: 'ATS双电源触头粘连熔焊', impactLevel: '特级备用电源', triggerTime: '2026-10-31 16:40', status: '未处理', snapshot: asianMaleImg },
-    { id: 'flt-12', code: 'FLT-20261031-012', type: '故障告警', deviceName: '3#货梯扶梯驱动马达', location: 'T3物流卸货区', faultCode: 'ERR-ESC-201', faultDesc: '驱动链条拉伸超限安全开关动作', impactLevel: '二级故障 (货物运输)', triggerTime: '2026-10-31 10:55', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'flt-13', code: 'FLT-20261030-013', type: '故障告警', deviceName: '消防气体灭火控制主机', location: '数据中心防灾控制室', faultCode: 'ERR-FGS-011', faultDesc: '备用蓄电池组断路未连接', impactLevel: '一级严重 (数据中心安防)', triggerTime: '2026-10-30 17:35', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'flt-14', code: 'FLT-20261030-014', type: '故障告警', deviceName: '高压电容补偿控制器', location: '变配电所2#电容柜', faultCode: 'ERR-CAP-005', faultDesc: '接触器交流线圈烧毁', impactLevel: '二级故障 (无功补偿)', triggerTime: '2026-10-30 08:45', status: '未处理', snapshot: asianMaleImg },
-    { id: 'flt-15', code: 'FLT-20261029-015', type: '故障告警', deviceName: 'T1-屋顶冷却塔风机02', location: 'T1-屋顶平台', faultCode: 'ERR-CT-008', faultDesc: '电机三相缺相保护触发', impactLevel: '二级故障 (散热循环)', triggerTime: '2026-10-29 18:25', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'flt-16', code: 'FLT-20261029-016', type: '故障告警', deviceName: '室外智能门禁车道闸门', location: '园区西侧出口道闸', faultCode: 'ERR-BAR-102', faultDesc: '减速机齿轮打滑卡死', impactLevel: '三级故障 (车辆出入)', triggerTime: '2026-10-29 09:30', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'flt-17', code: 'FLT-20261028-017', type: '故障告警', deviceName: '地下车库CO联动抽风机', location: 'B2地库1#风机房', faultCode: 'ERR-EF-015', faultDesc: '防火阀熔断闭锁信号丢失', impactLevel: '二级故障 (地库通风)', triggerTime: '2026-10-28 16:50', status: '未处理', snapshot: asianMaleImg },
-    { id: 'flt-18', code: 'FLT-20261028-018', type: '故障告警', deviceName: '太阳能热水加压泵', location: 'T2-顶层热泵间', faultCode: 'ERR-HWT-004', faultDesc: '机械密封泄漏过热停机', impactLevel: '三级故障 (热水供应)', triggerTime: '2026-10-28 11:05', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'flt-19', code: 'FLT-20261027-019', type: '故障告警', deviceName: '10kV断路器分闸机构', location: '高压进线柜101', faultCode: 'ERR-CBK-901', faultDesc: '分闸弹簧储能电机故障', impactLevel: '特级电力高压', triggerTime: '2026-10-27 15:15', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'flt-20', code: 'FLT-20261027-020', type: '故障告警', deviceName: '纯水处理反渗高压泵', location: '实验室水处理房', faultCode: 'ERR-RO-003', faultDesc: '进水缺水保护开关失灵', impactLevel: '二级故障 (科研纯水)', triggerTime: '2026-10-27 10:45', status: '已处理', snapshot: asianMaleImg },
-    { id: 'flt-21', code: 'FLT-20261026-021', type: '故障告警', deviceName: 'T2大楼2#观光电梯', location: 'T2大厅天井', faultCode: 'ERR-ELEV-209', faultDesc: '称重传感器零点漂移过载告警', impactLevel: '二级故障 (垂直交通)', triggerTime: '2026-10-26 17:35', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'flt-22', code: 'FLT-20261026-022', type: '故障告警', deviceName: '生活饮用水紫外线杀菌仪', location: '水质消毒间', faultCode: 'ERR-UV-001', faultDesc: 'UV灯管寿命到期断丝故障', impactLevel: '三级故障 (水质安全)', triggerTime: '2026-10-26 12:50', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'flt-23', code: 'FLT-20261025-023', type: '故障告警', deviceName: '厨余垃圾压实机电机', location: 'T1-B1后勤区', faultCode: 'ERR-MTR-088', faultDesc: '过载保护热继电器跳闸', impactLevel: '三级故障 (垃圾处理)', triggerTime: '2026-10-25 16:10', status: '已处理', snapshot: asianMaleImg },
-    { id: 'flt-24', code: 'FLT-20261025-024', type: '故障告警', deviceName: '消防稳压泵组2#泵', location: 'B2稳压泵房', faultCode: 'ERR-FPP-002', faultDesc: '压力控制器触点氧化不良', impactLevel: '一级严重 (消防稳压)', triggerTime: '2026-10-25 08:55', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'flt-25', code: 'FLT-20261024-025', type: '故障告警', deviceName: '地库机械车位横移电机', location: 'B2地库C区车位', faultCode: 'ERR-PKG-014', faultDesc: '光电限位开关污染失控', impactLevel: '三级故障 (停车设备)', triggerTime: '2026-10-24 13:40', status: '已处理', snapshot: asianFemaleImg },
-  ]);
+  // Fault Alarms List (25 items)
+  const [faultAlarms, setFaultAlarms] = useState(INITIAL_FAULT_ALARMS);
+
+  // 故障告警查询条件（默认覆盖全部 25 条记录的触发日期范围）
+  const [faultQueryStartDate, setFaultQueryStartDate] = useState('2026-10-24');
+  const [faultQueryEndDate, setFaultQueryEndDate] = useState('2026-11-06');
+  const [faultQueryKeyword, setFaultQueryKeyword] = useState('');
+
+  // 故障告警统计与过滤后的列表
+  const faultSummary = useMemo(
+    () => summarizeFaultAlarms(faultAlarms),
+    [faultAlarms],
+  );
+  const filteredFaultAlarms = useMemo(
+    () => filterFaultAlarms(faultAlarms, {
+      startDate: faultQueryStartDate,
+      endDate: faultQueryEndDate,
+      keyword: faultQueryKeyword,
+    }),
+    [faultAlarms, faultQueryStartDate, faultQueryEndDate, faultQueryKeyword],
+  );
 
   // Offline Alarms (25 items)
   const [offlineAlarms, setOfflineAlarms] = useState([
@@ -2388,7 +2386,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">本月设备故障告警</div>
-                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">35</div>
+                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">{faultSummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.4)]">
                   <Cpu className="w-6 h-6 animate-pulse" />
@@ -2408,7 +2406,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">已处理</div>
-                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">23</div>
+                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">{faultSummary.handledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                   <CheckCircle2 className="w-6 h-6" />
@@ -2418,7 +2416,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">未处理</div>
-                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">12</div>
+                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">{faultSummary.unhandledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-400/50 flex items-center justify-center text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                   <ShieldAlert className="w-6 h-6 animate-pulse" />
@@ -2432,22 +2430,32 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                 <span className="text-slate-300 font-bold">查询:</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-01" 
+                  value={faultQueryStartDate}
+                  onChange={(e) => { setFaultQueryStartDate(e.target.value); setFaultPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <span className="text-slate-500">-</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-06" 
+                  value={faultQueryEndDate}
+                  onChange={(e) => { setFaultQueryEndDate(e.target.value); setFaultPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <input 
                   type="text" 
-                  placeholder="故障设备/故障代码" 
+                  placeholder="故障设备/故障代码"
+                  value={faultQueryKeyword}
+                  onChange={(e) => { setFaultQueryKeyword(e.target.value); setFaultPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs w-36" 
                 />
                 <button 
-                  onClick={() => triggerToast('已重置设备故障告警查询条件')}
+                  onClick={() => {
+                    setFaultQueryStartDate('2026-10-24');
+                    setFaultQueryEndDate('2026-11-06');
+                    setFaultQueryKeyword('');
+                    setFaultPage(1);
+                    triggerToast('已重置设备故障告警查询条件');
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   重置
@@ -2483,7 +2491,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {faultAlarms.slice((faultPage - 1) * 10, faultPage * 10).map((item) => (
+                    {filteredFaultAlarms.slice((faultPage - 1) * 10, faultPage * 10).map((item) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{item.code}</td>
                         <td className="px-4 py-3.5 font-sans text-cyan-300 font-semibold">{item.type}</td>
@@ -2543,9 +2551,9 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <PaginationControls
                 currentPage={faultPage}
-                totalItems={faultAlarms.length}
+                totalItems={filteredFaultAlarms.length}
                 onPageChange={setFaultPage}
-                onExport={handleExportCSV}
+                onExport={() => handleExportCSV(filteredFaultAlarms, '故障告警_数据导出.csv')}
               />
             </div>
           </div>
