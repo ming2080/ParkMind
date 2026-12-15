@@ -794,3 +794,32 @@ export interface FaultAlarmSummary {
   handledCount: number;  // 已处理数
   unhandledCount: number; // 未处理数
 }
+
+// 离线告警列表项（设备告警-离线告警页表格行）
+export interface OfflineAlarm {
+  id: string;
+  code: string;          // 告警编号
+  type: '离线告警';      // 告警类型
+  deviceName: string;    // 离线设备
+  location: string;      // 具体位置
+  ipAddress: string;     // 通讯协议/IP
+  duration: string;      // 离线时长
+  cause: string;         // 失联原因初判
+  triggerTime: string;   // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;      // 人员抓拍图
+}
+
+// 离线告警查询条件
+export interface OfflineAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 离线设备/编号/位置/通讯协议/IP/失联原因关键字（包含匹配，为空不过滤）
+}
+
+// 离线告警统计
+export interface OfflineAlarmSummary {
+  total: number;         // 告警总数
+  handledCount: number;  // 已处理数
+  unhandledCount: number; // 未处理数
+}
