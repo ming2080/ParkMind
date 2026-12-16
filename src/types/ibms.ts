@@ -823,3 +823,30 @@ export interface OfflineAlarmSummary {
   handledCount: number;  // 已处理数
   unhandledCount: number; // 未处理数
 }
+
+// 供应商列表项（供应商管理-供应商列表页表格行）
+export interface Supplier {
+  id: string;
+  deviceType: string;    // 设备类型
+  name: string;          // 供应商名称
+  servicePhone: string;  // 售后服务电话
+  repairPerson: string;  // 维修人员
+  repairPhone: string;   // 维修人员电话
+  engineer: string;      // 工程师
+  engineerPhone: string; // 工程师电话
+  salesManager: string;  // 销售经理
+  salesPhone: string;    // 销售经理电话
+  updateTime: string;    // 更新时间 YYYY-MM-DD HH:mm
+}
+
+// 供应商查询条件
+export interface SupplierQuery {
+  deviceType: string;  // 设备类型（「全部」或为空时不过滤）
+  nameKeyword: string; // 供应商名称关键字（包含匹配，为空不过滤）
+}
+
+// 供应商统计
+export interface SupplierSummary {
+  total: number;           // 供应商总数
+  deviceTypeCount: number; // 覆盖的设备类型总数
+}
