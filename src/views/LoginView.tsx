@@ -1,15 +1,22 @@
 import React, { useState } from 'react';
 import { Building2, Lock, User, Eye, EyeOff, ShieldCheck, ArrowRight, Zap, Activity, Cpu } from 'lucide-react';
+import { LOGIN_CONFIG, validateLogin } from '../data/loginConfig';
+
+const FOOTER_BADGE_STYLES: Record<string, { icon: typeof ShieldCheck; className: string }> = {
+  control: { icon: ShieldCheck, className: 'text-emerald-400' },
+  iot: { icon: Zap, className: 'text-cyan-400' },
+  twin: { icon: Activity, className: 'text-blue-400' },
+};
 
 interface LoginViewProps {
   onLogin: () => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
-  const [username, setUsername] = useState<string>('adimin');
-  const [password, setPassword] = useState<string>('admin123');
+  const [username, setUsername] = useState<string>(LOGIN_CONFIG.defaultUsername);
+  const [password, setPassword] = useState<string>(LOGIN_CONFIG.defaultPassword);
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(true);
+  const [rememberMe, setRememberMe] = useState<boolean>(LOGIN_CONFIG.defaultRememberMe);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showForgotToast, setShowForgotToast] = useState<boolean>(false);
@@ -18,18 +25,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!username.trim()) {
-      setErrorMessage('请输入登录账号');
-      return;
-    }
-    if (!password) {
-      setErrorMessage('请输入登录密码');
-      return;
-    }
-
-    // 仅允许账号 adimin 与密码 admin123 登录，其他均拒绝
-    if (username.trim() !== 'adimin' || password !== 'admin123') {
-      setErrorMessage('账号或密码错误，仅允许账号 adimin 且密码为 admin123 登录');
+    const validationError = validateLogin(username, password);
+    if (validationError) {
+      setErrorMessage(validationError);
       return;
     }
 
@@ -37,7 +35,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     setTimeout(() => {
       setIsLoading(false);
       onLogin();
-    }, 400);
+    }, LOGIN_CONFIG.loginDelayMs);
   };
 
   return (
@@ -55,10 +53,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-white font-sans flex items-center gap-2">
-                园区智能管控系统
+                {LOGIN_CONFIG.systemName}
               </h1>
               <p className="text-xs text-cyan-400 font-mono tracking-wider">
-                CAMPUS INTELLIGENT CONTROL SYSTEM
+                {LOGIN_CONFIG.systemNameEn}
               </p>
             </div>
           </div>
@@ -67,15 +65,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
         {/* Center Login Form */}
         <div className="relative z-10 my-auto py-8 space-y-6">
           <div className="space-y-1">
-            <h2 className="text-2xl font-bold text-white tracking-wide">欢迎登录系统</h2>
-            <p className="text-xs text-slate-400">请输入您的管理账号和密码访问全域智能管控平台</p>
+            <h2 className="text-2xl font-bold text-white tracking-wide">{LOGIN_CONFIG.welcomeTitle}</h2>
+            <p className="text-xs text-slate-400">{LOGIN_CONFIG.welcomeSubtitle}</p>
           </div>
 
           {/* Login Type Switcher (Account & Password mode enforced) */}
           <div className="flex border-b border-[#133063] pb-1 gap-6 text-sm font-bold">
             <div className="text-cyan-400 border-b-2 border-cyan-400 pb-2 flex items-center gap-2 transition-all">
               <User className="w-4 h-4" />
-              <span>账号密码登录</span>
+              <span>{LOGIN_CONFIG.loginTabLabel}</span>
             </div>
           </div>
 
@@ -90,7 +88,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">账号 / 工号</label>
+              <label className="text-xs font-semibold text-slate-300">{LOGIN_CONFIG.usernameLabel}</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
                   <User className="w-4 h-4" />
@@ -99,7 +97,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="请输入账号"
+                  placeholder={LOGIN_CONFIG.usernamePlaceholder}
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#081b42]/80 border border-[#133063] text-white text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-mono placeholder:text-slate-500"
                 />
               </div>
@@ -107,7 +105,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
             {/* Password Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">密码</label>
+              <label className="text-xs font-semibold text-slate-300">{LOGIN_CONFIG.passwordLabel}</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
                   <Lock className="w-4 h-4" />
@@ -116,7 +114,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="请输入密码"
+                  placeholder={LOGIN_CONFIG.passwordPlaceholder}
                   className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#081b42]/80 border border-[#133063] text-white text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-mono placeholder:text-slate-500"
                 />
                 <button
@@ -138,14 +136,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-[#133063] bg-[#081b42] text-cyan-500 focus:ring-0 cursor-pointer"
                 />
-                <span>记住密码</span>
+                <span>{LOGIN_CONFIG.rememberLabel}</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowForgotToast(true)}
                 className="text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer"
               >
-                忘记密码？
+                {LOGIN_CONFIG.forgotLabel}
               </button>
             </div>
 
@@ -158,11 +156,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
               {isLoading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>登录中...</span>
+                  <span>{LOGIN_CONFIG.loadingLabel}</span>
                 </>
               ) : (
                 <>
-                  <span>登录</span>
+                  <span>{LOGIN_CONFIG.submitLabel}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -173,23 +171,22 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
         {/* Footer & Badges */}
         <div className="relative z-10 pt-4 border-t border-[#133063]/60 space-y-3">
           <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1 text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>7×24h 智能管控</span>
-            </span>
-            <span>·</span>
-            <span className="flex items-center gap-1 text-cyan-400">
-              <Zap className="w-3.5 h-3.5" />
-              <span>IoT 传感器联动</span>
-            </span>
-            <span>·</span>
-            <span className="flex items-center gap-1 text-blue-400">
-              <Activity className="w-3.5 h-3.5" />
-              <span>3D 数字孪生</span>
-            </span>
+            {LOGIN_CONFIG.footerBadges.map((badge, index) => {
+              const style = FOOTER_BADGE_STYLES[badge.id];
+              const BadgeIcon = style?.icon ?? ShieldCheck;
+              return (
+                <React.Fragment key={badge.id}>
+                  {index > 0 && <span>·</span>}
+                  <span className={`flex items-center gap-1 ${style?.className ?? 'text-emerald-400'}`}>
+                    <BadgeIcon className="w-3.5 h-3.5" />
+                    <span>{badge.label}</span>
+                  </span>
+                </React.Fragment>
+              );
+            })}
           </div>
           <div className="text-[11px] text-slate-500 font-mono">
-            © 2026 智慧园区综合管理平台 IBMS System. All Rights Reserved.
+            {LOGIN_CONFIG.copyright}
           </div>
         </div>
       </div>
@@ -198,11 +195,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
       <div className="flex-1 relative hidden lg:flex flex-col justify-between p-10 xl:p-14 overflow-hidden bg-[#020714]">
         {/* Generated 3D Smart Park Visual Background */}
         <img
-          src="/src/assets/images/smart_park_login_hero_1794115095796.jpg"
-          alt="智慧园区 3D 数字孪生"
+          src={LOGIN_CONFIG.heroImageSrc}
+          alt={LOGIN_CONFIG.heroImageAlt}
           className="absolute inset-0 w-full h-full object-cover object-center"
           onError={(e) => {
-            e.currentTarget.src = "/assets/aistudio/image_083a1294.png";
+            e.currentTarget.src = LOGIN_CONFIG.heroFallbackSrc;
           }}
         />
 
@@ -215,10 +212,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
           <div className="px-4 py-2 rounded-2xl bg-[#06122d]/80 border border-cyan-500/40 backdrop-blur-md text-xs font-mono flex items-center gap-4 text-cyan-300 shadow-xl">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>园区系统运行状态：正常</span>
+              <span>{LOGIN_CONFIG.telemetryStatusLabel}</span>
             </div>
             <span className="text-slate-600">|</span>
-            <div>设备在线率：<span className="text-white font-bold">99.4%</span></div>
+            <div>{LOGIN_CONFIG.deviceOnlineRateLabel}<span className="text-white font-bold">{LOGIN_CONFIG.deviceOnlineRate}</span></div>
           </div>
         </div>
 
@@ -227,30 +224,24 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold tracking-wider uppercase">
               <Cpu className="w-3.5 h-3.5" />
-              <span>Next-Gen Smart Campus Solution</span>
+              <span>{LOGIN_CONFIG.heroBadge}</span>
             </div>
             <h2 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
-              全域感知 · 3D 数字孪生 · 协同调度
+              {LOGIN_CONFIG.heroTitle}
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              基于物联网与 AI 告警引擎，实现园区变配电、给排水、暖通空调、照明、安防门禁与环境监测的万物互联与一站式图形化控制。
+              {LOGIN_CONFIG.heroDescription}
             </p>
           </div>
 
           {/* 3 Key Capability Feature Cards */}
           <div className="grid grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-[#06122d]/80 border border-cyan-500/30 backdrop-blur-md space-y-1">
-              <div className="text-cyan-300 font-bold text-xs">3D 数字孪生感知</div>
-              <div className="text-[11px] text-slate-400">楼层可视化建模与全息监控</div>
-            </div>
-            <div className="p-4 rounded-xl bg-[#06122d]/80 border border-cyan-500/30 backdrop-blur-md space-y-1">
-              <div className="text-cyan-300 font-bold text-xs">全域能耗双控</div>
-              <div className="text-[11px] text-slate-400">水电气暖实时采集与超标预警</div>
-            </div>
-            <div className="p-4 rounded-xl bg-[#06122d]/80 border border-cyan-500/30 backdrop-blur-md space-y-1">
-              <div className="text-cyan-300 font-bold text-xs">智能安防联动</div>
-              <div className="text-[11px] text-slate-400">AI 视频巡检与工单闭环处理</div>
-            </div>
+            {LOGIN_CONFIG.featureCards.map((card) => (
+              <div key={card.id} className="p-4 rounded-xl bg-[#06122d]/80 border border-cyan-500/30 backdrop-blur-md space-y-1">
+                <div className="text-cyan-300 font-bold text-xs">{card.title}</div>
+                <div className="text-[11px] text-slate-400">{card.description}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -262,16 +253,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
             <div className="w-12 h-12 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-white">重置密码提示</h3>
+            <h3 className="text-base font-bold text-white">{LOGIN_CONFIG.forgotTitle}</h3>
             <p className="text-xs text-slate-300 leading-relaxed">
-              为保障园区系统安全，管理员密码重置请联系园区 IT 运维中心或值班主管。<br />
-              <span className="font-mono text-cyan-300 block mt-2 font-bold">服务热线: 010-88889999</span>
+              {LOGIN_CONFIG.forgotDescription}<br />
+              <span className="font-mono text-cyan-300 block mt-2 font-bold">{LOGIN_CONFIG.serviceHotlineLabel}{LOGIN_CONFIG.serviceHotline}</span>
             </p>
             <button
               onClick={() => setShowForgotToast(false)}
               className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow transition-all cursor-pointer"
             >
-              我知道了
+              {LOGIN_CONFIG.forgotConfirmLabel}
             </button>
           </div>
         </div>

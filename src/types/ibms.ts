@@ -850,3 +850,59 @@ export interface SupplierSummary {
   total: number;           // 供应商总数
   deviceTypeCount: number; // 覆盖的设备类型总数
 }
+
+// 登录页页脚徽章
+export interface LoginFooterBadge {
+  id: string;
+  label: string; // 徽章文案
+}
+
+// 登录页右侧能力卡片
+export interface LoginFeatureCard {
+  id: string;
+  title: string;       // 卡片标题
+  description: string; // 卡片说明
+}
+
+// 登录页配置（品牌文案、默认账号、校验口径与右侧展示内容）
+export interface LoginConfig {
+  systemName: string;
+  systemNameEn: string;
+  welcomeTitle: string;
+  welcomeSubtitle: string;
+  loginTabLabel: string;
+  defaultUsername: string;
+  defaultPassword: string;
+  validUsername: string;   // 唯一允许登录的账号
+  validPassword: string;   // 唯一允许登录的密码
+  defaultRememberMe: boolean;
+  loginDelayMs: number;    // 登录加载时长（毫秒）
+  usernameLabel: string;
+  usernamePlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  rememberLabel: string;
+  forgotLabel: string;
+  submitLabel: string;
+  loadingLabel: string;
+  emptyUsernameMessage: string;
+  emptyPasswordMessage: string;
+  invalidCredentialsMessage: string;
+  footerBadges: LoginFooterBadge[];
+  copyright: string;
+  heroImageSrc: string;
+  heroImageAlt: string;
+  heroFallbackSrc: string;
+  telemetryStatusLabel: string;
+  deviceOnlineRateLabel: string;
+  deviceOnlineRate: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroDescription: string;
+  featureCards: LoginFeatureCard[];
+  forgotTitle: string;
+  forgotDescription: string;
+  serviceHotlineLabel: string;
+  serviceHotline: string;
+  forgotConfirmLabel: string;
+}
