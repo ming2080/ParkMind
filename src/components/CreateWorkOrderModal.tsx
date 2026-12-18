@@ -1,19 +1,31 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Wrench, 
-  Send, 
-  Layers, 
-  Building2, 
-  User, 
-  AlertCircle 
+import {
+  X,
+  Wrench,
+  Send,
+  AlertCircle
 } from 'lucide-react';
-import { 
-  WorkOrderItem, 
-  WorkOrderType, 
-  WorkOrderPriority, 
-  SubsystemType 
+import {
+  WorkOrderItem,
+  WorkOrderType,
+  WorkOrderPriority,
+  WorkOrderPriorityTone,
+  SubsystemType
 } from '../types/ibms';
+import {
+  WORK_ORDER_ASSIGNEES,
+  WORK_ORDER_FORM_DEFAULTS,
+  WORK_ORDER_PRIORITIES,
+  WORK_ORDER_TYPES,
+  getRecommendedAssignee,
+  getWorkOrderSubsystemOptions,
+} from '../data/workOrderForm';
+
+const PRIORITY_ACTIVE_CLASS: Record<WorkOrderPriorityTone, string> = {
+  danger: 'bg-red-600 text-white border-red-500',
+  warning: 'bg-amber-600 text-white border-amber-500',
+  primary: 'bg-blue-600 text-white border-blue-500',
+};
 
 interface CreateWorkOrderModalProps {
   initialData?: Partial<WorkOrderItem> | null;
@@ -26,49 +38,51 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
   onClose,
   onSubmit
 }) => {
-  const defaultSubsystem: SubsystemType = (initialData?.subsystem as SubsystemType) || '暖通空调';
-  const defaultType: WorkOrderType = (initialData?.type as WorkOrderType) || '故障报修';
-  const defaultPriority: WorkOrderPriority = (initialData?.priority as WorkOrderPriority) || '普通';
+  const defaultSubsystem: SubsystemType =
+    (initialData?.subsystem as SubsystemType) || WORK_ORDER_FORM_DEFAULTS.subsystem;
+  const defaultType: WorkOrderType =
+    (initialData?.type as WorkOrderType) || WORK_ORDER_FORM_DEFAULTS.type;
+  const defaultPriority: WorkOrderPriority =
+    (initialData?.priority as WorkOrderPriority) || WORK_ORDER_FORM_DEFAULTS.priority;
 
   const [title, setTitle] = useState<string>(initialData?.title || '');
   const [type, setType] = useState<WorkOrderType>(defaultType);
   const [subsystem, setSubsystem] = useState<SubsystemType>(defaultSubsystem);
   const [deviceCode, setDeviceCode] = useState<string>(initialData?.deviceCode || '');
   const [deviceName, setDeviceName] = useState<string>(initialData?.deviceName || '');
-  const [location, setLocation] = useState<string>(initialData?.location || 'A座研发大楼 3层');
+  const [location, setLocation] = useState<string>(
+    initialData?.location || WORK_ORDER_FORM_DEFAULTS.location,
+  );
   const [priority, setPriority] = useState<WorkOrderPriority>(defaultPriority);
-  const [assignee, setAssignee] = useState<string>(initialData?.assignee || '张海波 (暖通工程师)');
+  // 未带入指派人时按所属系统推荐，避免系统与责任工程师不匹配
+  const [assignee, setAssignee] = useState<string>(
+    initialData?.assignee || getRecommendedAssignee(defaultSubsystem),
+  );
   const [description, setDescription] = useState<string>(initialData?.description || '');
   const [errorMsg, setErrorMsg] = useState<string>('');
 
-  const subsystems: SubsystemType[] = [
-    '暖通空调',
-    '给排水',
-    '变配电',
-    '智能照明',
-    '安防监控',
-    '消防安全',
-    '电梯监控'
-  ];
+  const subsystemOptions = getWorkOrderSubsystemOptions(subsystem, assignee);
+  const assigneeOptions = WORK_ORDER_ASSIGNEES.includes(assignee)
+    ? WORK_ORDER_ASSIGNEES
+    : [assignee, ...WORK_ORDER_ASSIGNEES];
+  const recommendedAssignee =
+    subsystemOptions.find((item) => item.subsystem === subsystem)
+      ?.recommendedAssignee ?? getRecommendedAssignee(subsystem);
 
-  const engineers = [
-    '张海波 (暖通工程师)',
-    '李永强 (消防安全主管)',
-    '王振华 (供配电工程师)',
-    '刘建国 (给排水运维组)',
-    '孙立新 (机电综合维修)',
-    '陈敏 (安防技术值班)',
-    '日立维保驻场组'
-  ];
+  // 切换所属系统时联动匹配该系统的推荐责任工程师，仍可再手动改选
+  const handleSubsystemChange = (next: SubsystemType) => {
+    setSubsystem(next);
+    setAssignee(getRecommendedAssignee(next));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setErrorMsg('请填写工单标题');
+      setErrorMsg(WORK_ORDER_FORM_DEFAULTS.titleRequiredMessage);
       return;
     }
     if (!deviceName.trim()) {
-      setErrorMsg('请填写报修设备名称');
+      setErrorMsg(WORK_ORDER_FORM_DEFAULTS.deviceNameRequiredMessage);
       return;
     }
 
@@ -84,15 +98,15 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
       title: title.trim(),
       type: type,
       subsystem: subsystem,
-      deviceCode: deviceCode.trim() || 'DEV-MANUAL-01',
+      deviceCode: deviceCode.trim() || WORK_ORDER_FORM_DEFAULTS.fallbackDeviceCode,
       deviceName: deviceName.trim(),
       location: location.trim(),
       priority: priority,
-      reporter: '陈工 (IBMS综合调度台)',
+      reporter: WORK_ORDER_FORM_DEFAULTS.reporter,
       reportTime: timeStr,
       assignee: assignee,
-      status: '待接单',
-      description: description.trim() || '设备巡检/用户报修异常，请现场工程师尽快核查处置。'
+      status: WORK_ORDER_FORM_DEFAULTS.status,
+      description: description.trim() || WORK_ORDER_FORM_DEFAULTS.fallbackDescription
     };
 
     onSubmit(newOrder);
@@ -149,10 +163,9 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
                 onChange={(e) => setType(e.target.value as WorkOrderType)}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
               >
-                <option value="故障报修">故障报修</option>
-                <option value="告警派单">告警派单</option>
-                <option value="巡检异常">巡检异常</option>
-                <option value="例行保养">例行保养</option>
+                {WORK_ORDER_TYPES.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
               </select>
             </div>
 
@@ -162,11 +175,13 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
               </label>
               <select
                 value={subsystem}
-                onChange={(e) => setSubsystem(e.target.value as SubsystemType)}
+                onChange={(e) => handleSubsystemChange(e.target.value as SubsystemType)}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
               >
-                {subsystems.map(s => (
-                  <option key={s} value={s}>{s}</option>
+                {subsystemOptions.map((item) => (
+                  <option key={item.subsystem} value={item.subsystem}>
+                    {item.subsystem}
+                  </option>
                 ))}
               </select>
             </div>
@@ -221,20 +236,18 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
                 工单优先级
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {(['特急', '紧急', '普通'] as WorkOrderPriority[]).map(p => (
+                {WORK_ORDER_PRIORITIES.map(({ priority: item, tone }) => (
                   <button
                     type="button"
-                    key={p}
-                    onClick={() => setPriority(p)}
+                    key={item}
+                    onClick={() => setPriority(item)}
                     className={`py-1.5 rounded-lg text-xs font-medium border text-center transition-all ${
-                      priority === p
-                        ? p === '特急' ? 'bg-red-600 text-white border-red-500'
-                          : p === '紧急' ? 'bg-amber-600 text-white border-amber-500'
-                          : 'bg-blue-600 text-white border-blue-500'
+                      priority === item
+                        ? PRIORITY_ACTIVE_CLASS[tone]
                         : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
                     }`}
                   >
-                    {p}
+                    {item}
                   </button>
                 ))}
               </div>
@@ -249,10 +262,14 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
                 onChange={(e) => setAssignee(e.target.value)}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
               >
-                {engineers.map(eng => (
+                {assigneeOptions.map((eng) => (
                   <option key={eng} value={eng}>{eng}</option>
                 ))}
               </select>
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                {subsystem}推荐：{recommendedAssignee}
+                {assignee !== recommendedAssignee ? '（已手动调整）' : ''}
+              </p>
             </div>
           </div>
 

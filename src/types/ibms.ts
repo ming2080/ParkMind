@@ -951,3 +951,32 @@ export interface AlarmHandleConfig {
   submittingLabel: string;
   submitDelayMs: number;
 }
+
+// 工单优先级色调（弹窗按色调映射按钮样式）
+export type WorkOrderPriorityTone = 'danger' | 'warning' | 'primary';
+
+// 派发工单弹窗优先级选项
+export interface WorkOrderPriorityOption {
+  priority: WorkOrderPriority;
+  tone: WorkOrderPriorityTone;
+}
+
+// 派发工单弹窗所属系统选项（切换系统时自动匹配推荐责任工程师）
+export interface WorkOrderSubsystemOption {
+  subsystem: SubsystemType;
+  recommendedAssignee: string; // 该系统推荐的责任工程师 / 班组
+}
+
+// 派发工单弹窗默认值与校验文案
+export interface WorkOrderFormDefaults {
+  subsystem: SubsystemType;
+  type: WorkOrderType;
+  priority: WorkOrderPriority;
+  location: string;
+  fallbackDeviceCode: string;    // 未填设备编号时的兜底编号
+  reporter: string;
+  status: WorkOrderStatus;
+  fallbackDescription: string;   // 未填故障描述时的兜底文案
+  titleRequiredMessage: string;
+  deviceNameRequiredMessage: string;
+}
