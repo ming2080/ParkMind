@@ -12,6 +12,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { AlarmItem, AlarmStatus } from '../types/ibms';
+import { ALARM_HANDLE_CONFIG } from '../data/headerConfig';
 
 interface AlarmHandleModalProps {
   alarm: AlarmItem | null;
@@ -40,7 +41,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
       onConfirmStatus(alarm.id, selectedStatus, remark);
       setIsSubmitting(false);
       onClose();
-    }, 400);
+    }, ALARM_HANDLE_CONFIG.submitDelayMs);
   };
 
   return (
@@ -56,7 +57,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
             }`} />
             <div>
               <div className="text-base font-bold text-white flex items-center gap-2">
-                <span>告警事件处置确认</span>
+                <span>{ALARM_HANDLE_CONFIG.title}</span>
                 <span className="text-xs font-mono text-slate-400">{alarm.code}</span>
               </div>
             </div>
@@ -138,7 +139,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
               更新处理状态
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {(['未确认', '处理中', '已恢复'] as AlarmStatus[]).map((status) => (
+              {ALARM_HANDLE_CONFIG.selectableStatuses.map((status) => (
                 <button
                   key={status}
                   onClick={() => setSelectedStatus(status)}
@@ -157,13 +158,13 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
           {/* Remark Input */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              处置备注与排查结论
+              {ALARM_HANDLE_CONFIG.remarkLabel}
             </label>
             <textarea
               rows={3}
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              placeholder="请输入现场工程师排查结果、消警原因或后续跟踪计划..."
+              placeholder={ALARM_HANDLE_CONFIG.remarkPlaceholder}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -175,7 +176,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
           >
-            取消
+            {ALARM_HANDLE_CONFIG.cancelLabel}
           </button>
           <button
             onClick={handleSubmit}
@@ -183,7 +184,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
             className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{isSubmitting ? '保存中...' : '提交处置结论'}</span>
+            <span>{isSubmitting ? ALARM_HANDLE_CONFIG.submittingLabel : ALARM_HANDLE_CONFIG.submitLabel}</span>
           </button>
         </div>
       </div>

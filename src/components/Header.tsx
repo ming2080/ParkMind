@@ -13,6 +13,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { MainModule, AlarmItem } from '../types/ibms';
+import { HEADER_CONFIG, countActiveAlarms, getHeaderIndexGrade } from '../data/headerConfig';
 
 interface HeaderProps {
   currentModule: MainModule;
@@ -55,8 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
       const hours = pad(now.getHours());
       const minutes = pad(now.getMinutes());
       const seconds = pad(now.getSeconds());
-      const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-      const day = days[now.getDay()];
+      const day = HEADER_CONFIG.weekdayLabels[now.getDay()];
 
       setClockDate(`${year}-${month}-${date} ${day}`);
       setClockTime(`${hours}:${minutes}:${seconds}`);
@@ -82,8 +82,10 @@ export const Header: React.FC<HeaderProps> = ({
   const handleRefresh = () => {
     setIsRefreshing(true);
     onRefreshData();
-    setTimeout(() => setIsRefreshing(false), 700);
+    setTimeout(() => setIsRefreshing(false), HEADER_CONFIG.refreshDelayMs);
   };
+
+  const activeAlarmCount = countActiveAlarms(alarms);
 
   return (
     <div className="w-full bg-[#081026] border-b border-[#132c58] select-none z-50">
@@ -100,48 +102,31 @@ export const Header: React.FC<HeaderProps> = ({
                 ? 'border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.7)] animate-pulse bg-red-950/40' 
                 : 'border-[#204996]'
             }`}
-            title="实时火警告警中心（点击查看5级消防联动）"
+            title={HEADER_CONFIG.alarmBellTitle}
           >
             <Bell className={`w-4 h-4 ${isFireAlarmActive ? 'text-red-400' : 'text-cyan-300'}`} />
-            <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-bold leading-tight border border-red-400 shadow">
-              12
-            </span>
+            {activeAlarmCount > 0 && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-bold leading-tight border border-red-400 shadow">
+                {activeAlarmCount}
+              </span>
+            )}
           </button>
 
-          {/* Left 3 Nav Tabs */}
+          {/* Left Nav Tabs (from header config) */}
           <div className="flex items-center gap-1 xl:gap-2">
-            <button
-              onClick={() => onSelectModule('dashboard')}
-              className={`px-3 xl:px-4 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'dashboard'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              园区首页
-            </button>
-
-            <button
-              onClick={() => onSelectModule('graphical-control')}
-              className={`px-3 xl:px-4 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'graphical-control'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              图形化控制
-            </button>
-
-            <button
-              onClick={() => onSelectModule('automation')}
-              className={`px-3 xl:px-4 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'automation'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              设备自控
-            </button>
+            {HEADER_CONFIG.leftNav.map((item) => (
+              <button
+                key={item.module}
+                onClick={() => onSelectModule(item.module)}
+                className={`px-3 xl:px-4 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
+                  currentModule === item.module
+                    ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
+                    : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -156,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Title Text */}
             <h1 className="text-base sm:text-lg md:text-xl lg:text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-white via-cyan-100 to-cyan-300 drop-shadow-[0_0_14px_rgba(34,211,238,0.7)] font-sans whitespace-nowrap">
-              园区智能管控系统
+              {HEADER_CONFIG.title}
             </h1>
 
             {/* Right sci-fi tech wing */}
@@ -172,40 +157,21 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* ================= ZONE 3: RIGHT NAV BUTTONS + CLOCK + USER ================= */}
         <div className="flex items-center justify-end gap-1.5 xl:gap-2.5 shrink-0 z-10">
-          {/* Right 3 Nav Tabs */}
+          {/* Right Nav Tabs (from header config) */}
           <div className="flex items-center gap-1 xl:gap-2">
-            <button
-              onClick={() => onSelectModule('maintenance')}
-              className={`px-3 xl:px-3.5 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'maintenance'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              设备运维
-            </button>
-
-            <button
-              onClick={() => onSelectModule('alarms')}
-              className={`px-3 xl:px-3.5 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'alarms'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              告警管理
-            </button>
-
-            <button
-              onClick={() => onSelectModule('system')}
-              className={`px-3 xl:px-3.5 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
-                currentModule === 'system'
-                  ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
-                  : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
-              }`}
-            >
-              系统管理
-            </button>
+            {HEADER_CONFIG.rightNav.map((item) => (
+              <button
+                key={item.module}
+                onClick={() => onSelectModule(item.module)}
+                className={`px-3 xl:px-3.5 py-1.5 rounded-md text-xs xl:text-sm font-semibold tracking-wide whitespace-nowrap transition-all ${
+                  currentModule === item.module
+                    ? 'bg-gradient-to-r from-[#0f4bb8] to-[#1762e6] text-white shadow-[0_0_15px_rgba(30,105,230,0.6)] border border-[#3b82f6]'
+                    : 'bg-[#0a1e48]/70 hover:bg-[#0e2c6c] text-[#86a6d8] hover:text-white border border-[#173874]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           {/* Real-time Clock in Top Right */}
@@ -223,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="w-5 h-5 rounded-full bg-cyan-600/30 flex items-center justify-center text-cyan-300 border border-cyan-500/50">
                 <User className="w-3.5 h-3.5" />
               </div>
-              <span className="font-semibold tracking-wide">管理员 (陈工)</span>
+              <span className="font-semibold tracking-wide">{HEADER_CONFIG.userDisplayName}</span>
               <ChevronDown className="w-3.5 h-3.5 text-cyan-400" />
             </button>
 
@@ -233,8 +199,8 @@ export const Header: React.FC<HeaderProps> = ({
                 onMouseLeave={() => setUserDropdownOpen(false)}
               >
                 <div className="px-3 py-2 border-b border-[#173874]">
-                  <div className="text-white font-bold">管理员 (陈工)</div>
-                  <div className="text-slate-400 text-[11px] font-mono">系统超级管理员 · EMP-2026</div>
+                  <div className="text-white font-bold">{HEADER_CONFIG.userDisplayName}</div>
+                  <div className="text-slate-400 text-[11px] font-mono">{HEADER_CONFIG.userRoleLabel}</div>
                 </div>
                 <div className="py-1">
                   <button 
@@ -244,9 +210,9 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className="w-full text-left px-3 py-1.5 hover:bg-[#132e6b] text-slate-300 hover:text-white rounded transition-colors flex items-center justify-between"
                   >
-                    <span>动态遥测波动</span>
+                    <span>{HEADER_CONFIG.simulationLabel}</span>
                     <span className={`text-[10px] font-bold ${isSimulating ? 'text-emerald-400' : 'text-slate-400'}`}>
-                      {isSimulating ? '已开启' : '已暂停'}
+                      {isSimulating ? HEADER_CONFIG.simulationOnLabel : HEADER_CONFIG.simulationOffLabel}
                     </span>
                   </button>
                   <button 
@@ -256,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className="w-full text-left px-3 py-1.5 hover:bg-[#132e6b] text-slate-300 hover:text-white rounded transition-colors flex items-center justify-between"
                   >
-                    <span>刷新最新数据</span>
+                    <span>{HEADER_CONFIG.refreshLabel}</span>
                     <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
                   </button>
                   <button 
@@ -266,7 +232,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className="w-full text-left px-3 py-1.5 hover:bg-[#132e6b] text-slate-300 hover:text-white rounded transition-colors flex items-center justify-between"
                   >
-                    <span>{isFullscreen ? '退出全屏' : '全屏展示'}</span>
+                    <span>{isFullscreen ? HEADER_CONFIG.exitFullscreenLabel : HEADER_CONFIG.enterFullscreenLabel}</span>
                     {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
                   </button>
                   {onLogout && (
@@ -277,7 +243,7 @@ export const Header: React.FC<HeaderProps> = ({
                       }}
                       className="w-full text-left px-3 py-1.5 hover:bg-red-950/60 text-red-300 hover:text-red-200 rounded transition-colors flex items-center justify-between border-t border-[#173874]/60 mt-1 pt-1.5"
                     >
-                      <span>退出登录</span>
+                      <span>{HEADER_CONFIG.logoutLabel}</span>
                       <LogOut className="w-3 h-3" />
                     </button>
                   )}
@@ -291,41 +257,26 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Sub-header Bar: Center Health Index (健康指数 90% 优) & Safety Index (安全指数 80% 良) */}
       <div className="h-9 px-4 bg-[#050e21]/95 flex items-center justify-center border-t border-[#0e244e]">
         <div className="flex items-center gap-4 sm:gap-8 md:gap-14 px-5 py-1 rounded-full bg-[#081738]/85 border border-[#163872]/70 shadow-inner text-xs">
-          {/* Health Index */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="text-slate-300 font-medium whitespace-nowrap">健康指数</span>
-            <div className="w-24 sm:w-32 md:w-40 h-2 bg-[#0a1b3d] rounded-full overflow-hidden p-[1px] border border-[#1c4488]">
-              <div 
-                style={{ width: '90%' }} 
-                className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.8)]"
-              />
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-cyan-400 font-bold font-mono text-xs sm:text-sm">90%</span>
-              <span className="text-cyan-300 font-bold px-1.5 py-0.2 rounded bg-cyan-950/90 border border-cyan-700/60 text-[10px]">
-                优
-              </span>
-            </div>
-          </div>
-
-          <div className="w-[1px] h-3.5 bg-[#173d78]" />
-
-          {/* Safety Index */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="text-slate-300 font-medium whitespace-nowrap">安全指数</span>
-            <div className="w-24 sm:w-32 md:w-40 h-2 bg-[#0a1b3d] rounded-full overflow-hidden p-[1px] border border-[#1c4488]">
-              <div 
-                style={{ width: '80%' }} 
-                className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.8)]"
-              />
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-cyan-400 font-bold font-mono text-xs sm:text-sm">80%</span>
-              <span className="text-cyan-300 font-bold px-1.5 py-0.2 rounded bg-cyan-950/90 border border-cyan-700/60 text-[10px]">
-                良
-              </span>
-            </div>
-          </div>
+          {HEADER_CONFIG.indices.map((index, i) => (
+            <React.Fragment key={index.id}>
+              {i > 0 && <div className="w-[1px] h-3.5 bg-[#173d78]" />}
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <span className="text-slate-300 font-medium whitespace-nowrap">{index.label}</span>
+                <div className="w-24 sm:w-32 md:w-40 h-2 bg-[#0a1b3d] rounded-full overflow-hidden p-[1px] border border-[#1c4488]">
+                  <div
+                    style={{ width: `${index.value}%` }}
+                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.8)]"
+                  />
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-cyan-400 font-bold font-mono text-xs sm:text-sm">{index.value}%</span>
+                  <span className="text-cyan-300 font-bold px-1.5 py-0.2 rounded bg-cyan-950/90 border border-cyan-700/60 text-[10px]">
+                    {getHeaderIndexGrade(index.value)}
+                  </span>
+                </div>
+              </div>
+            </React.Fragment>
+          ))}
         </div>
       </div>
     </div>

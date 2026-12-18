@@ -906,3 +906,48 @@ export interface LoginConfig {
   serviceHotline: string;
   forgotConfirmLabel: string;
 }
+
+// 顶部导航项（左右两组，module 与 MainModule 对应）
+export interface HeaderNavItem {
+  module: MainModule;
+  label: string;
+}
+
+// 顶部健康/安全指数（grade 由分值按阈值推导，不再写死）
+export interface HeaderIndex {
+  id: string;
+  label: string;
+  value: number; // 0-100
+}
+
+// 顶部栏配置（标题、导航、当前用户与指数）
+export interface HeaderConfig {
+  title: string;
+  alarmBellTitle: string;
+  leftNav: HeaderNavItem[];
+  rightNav: HeaderNavItem[];
+  weekdayLabels: string[]; // 周日到周六
+  refreshDelayMs: number;
+  userDisplayName: string;
+  userRoleLabel: string;
+  simulationLabel: string;
+  simulationOnLabel: string;
+  simulationOffLabel: string;
+  refreshLabel: string;
+  enterFullscreenLabel: string;
+  exitFullscreenLabel: string;
+  logoutLabel: string;
+  indices: HeaderIndex[];
+}
+
+// 告警处置弹窗配置（可选状态与提交文案）
+export interface AlarmHandleConfig {
+  title: string;
+  selectableStatuses: AlarmStatus[];
+  remarkLabel: string;
+  remarkPlaceholder: string;
+  cancelLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  submitDelayMs: number;
+}
