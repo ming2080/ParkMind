@@ -980,3 +980,26 @@ export interface WorkOrderFormDefaults {
   titleRequiredMessage: string;
   deviceNameRequiredMessage: string;
 }
+
+// 室内照明回路（设备自控-智慧照明-室内照明）
+export interface IndoorLight {
+  id: string;
+  name: string;
+  brightness: number; // 0-100
+  power: boolean;
+  mode: string; // 控制模式：自动/定时/手动/常亮/光控/雷达感应等
+}
+
+// 室内照明回路汇总（由回路列表推导）
+export interface IndoorLightSummary {
+  total: number;
+  poweredOn: number;
+  avgBrightness: number; // 已开启回路平均亮度
+}
+
+// 室内照明回路筛选条件（关键字匹配名称/模式，power 为全部/已开启/已关闭）
+export interface IndoorLightFilter {
+  keyword?: string;
+  mode?: string;
+  power?: '全部' | '已开启' | '已关闭';
+}

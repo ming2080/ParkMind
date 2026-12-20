@@ -50,6 +50,8 @@ import {
 } from '../data/exhaustFans';
 import {
   INITIAL_INDOOR_LIGHTS,
+  filterIndoorLights,
+  listIndoorLightModes,
   summarizeIndoorLights,
 } from '../data/indoorLights';
 import {
@@ -202,8 +204,22 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
   // 10 Indoor Lighting circuits
   const [indoorLights, setIndoorLights] = useState(INITIAL_INDOOR_LIGHTS);
 
-  // 室内照明回路统计
+  // 室内照明查询条件（关键字 / 控制模式 / 开关状态）
+  const [lightKeyword, setLightKeyword] = useState<string>('');
+  const [lightModeFilter, setLightModeFilter] = useState<string>('全部');
+  const [lightPowerFilter, setLightPowerFilter] = useState<'全部' | '已开启' | '已关闭'>('全部');
+
+  // 室内照明回路统计与过滤后的列表（模式选项、筛选汇总均由数据推导）
   const lightSummary = useMemo(() => summarizeIndoorLights(indoorLights), [indoorLights]);
+  const lightModeOptions = useMemo(() => listIndoorLightModes(indoorLights), [indoorLights]);
+  const filteredIndoorLights = useMemo(
+    () => filterIndoorLights(indoorLights, { keyword: lightKeyword, mode: lightModeFilter, power: lightPowerFilter }),
+    [indoorLights, lightKeyword, lightModeFilter, lightPowerFilter],
+  );
+  const filteredLightSummary = useMemo(
+    () => summarizeIndoorLights(filteredIndoorLights),
+    [filteredIndoorLights],
+  );
 
   return (
     <div className="flex h-[calc(100vh-4rem)] bg-[#040b1a] text-slate-100 overflow-hidden font-sans select-none">
@@ -995,18 +1011,61 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                   <Lightbulb className="w-4 h-4 text-amber-300" />
                   <span>全园区室内智能照明回路群控 ({lightSummary.total}大区域全覆盖)</span>
                 </h3>
-                <div className="text-[11px] text-slate-400 pl-6">共 {lightSummary.total} 回路 · 已开启 {lightSummary.poweredOn} · 平均亮度 {lightSummary.avgBrightness}%</div>
+                <div className="text-[11px] text-slate-400 pl-6">共 {lightSummary.total} 回路 · 已开启 {lightSummary.poweredOn} · 平均亮度 {lightSummary.avgBrightness}% · 当前显示 {filteredLightSummary.total} 回路（已开启 {filteredLightSummary.poweredOn} · 平均亮度 {filteredLightSummary.avgBrightness}%）</div>
               </div>
-              <button 
-                onClick={() => triggerToast(`全部${lightSummary.total}个室内照明回路已执行一键全开`)}
+              <button
+                onClick={() => {
+                  setIndoorLights(prev => prev.map(l => ({ ...l, power: true })));
+                  triggerToast(`全部${lightSummary.total}个室内照明回路已执行一键全开`);
+                }}
                 className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold shadow transition-all"
               >
                 一键全开照明
               </button>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={lightKeyword}
+                onChange={(e) => setLightKeyword(e.target.value)}
+                placeholder="搜索回路名称或控制模式"
+                className="px-3 py-1.5 rounded-xl bg-[#030a1c] border border-[#133063] text-xs text-white placeholder:text-slate-500 outline-none focus:border-amber-400/70 w-56"
+              />
+              <select
+                value={lightModeFilter}
+                onChange={(e) => setLightModeFilter(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl bg-[#030a1c] border border-[#133063] text-xs text-slate-200 outline-none focus:border-amber-400/70"
+              >
+                {lightModeOptions.map((mode) => (
+                  <option key={mode} value={mode}>{mode === '全部' ? '全部模式' : mode}</option>
+                ))}
+              </select>
+              <select
+                value={lightPowerFilter}
+                onChange={(e) => setLightPowerFilter(e.target.value as '全部' | '已开启' | '已关闭')}
+                className="px-2.5 py-1.5 rounded-xl bg-[#030a1c] border border-[#133063] text-xs text-slate-200 outline-none focus:border-amber-400/70"
+              >
+                <option value="全部">全部状态</option>
+                <option value="已开启">已开启</option>
+                <option value="已关闭">已关闭</option>
+              </select>
+              {(lightKeyword || lightModeFilter !== '全部' || lightPowerFilter !== '全部') && (
+                <button
+                  onClick={() => { setLightKeyword(''); setLightModeFilter('全部'); setLightPowerFilter('全部'); }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all"
+                >
+                  清除筛选
+                </button>
+              )}
+            </div>
+
             <div className="space-y-2.5 max-h-[calc(100vh-16rem)] overflow-y-auto pr-2">
-              {indoorLights.map((light, idx) => (
+              {filteredIndoorLights.length === 0 && (
+                <div className="p-6 rounded-xl bg-[#030a1c] border border-[#133063] text-center text-xs text-slate-400">
+                  没有符合筛选条件的室内照明回路
+                </div>
+              )}
+              {filteredIndoorLights.map((light) => (
                 <div key={light.id} className="p-3.5 rounded-xl bg-[#030a1c] border border-[#133063] flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="w-7 h-7 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center justify-center">
@@ -1014,7 +1073,7 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                     </div>
                     <div>
                       <div className="text-xs font-bold text-white">{light.name}</div>
-                      <span className="text-[10px] font-mono text-slate-400">回路编码: DALI-CIR-0{idx+1} · 控制模式: {light.mode}</span>
+                      <span className="text-[10px] font-mono text-slate-400">回路编码: DALI-CIR-{light.id.replace('l-', '').padStart(2, '0')} · 控制模式: {light.mode}</span>
                     </div>
                   </div>
 

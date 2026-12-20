@@ -3,19 +3,9 @@
  * 演示数据与 AutomationView 内的室内照明回路记录口径一致，统计数字均由数据算出。
  */
 
-export interface IndoorLight {
-  id: string;
-  name: string;
-  brightness: number;
-  power: boolean;
-  mode: string;
-}
+import type { IndoorLight, IndoorLightFilter, IndoorLightSummary } from '../types/ibms';
 
-export interface IndoorLightSummary {
-  total: number;
-  poweredOn: number;
-  avgBrightness: number;
-}
+export type { IndoorLight, IndoorLightFilter, IndoorLightSummary };
 
 export const INITIAL_INDOOR_LIGHTS: IndoorLight[] = [
   { id: 'l-1', name: '1号楼 1层大堂智能照明回路', brightness: 85, power: true, mode: '自动' },
@@ -41,4 +31,21 @@ export function summarizeIndoorLights(lights: IndoorLight[]): IndoorLightSummary
     poweredOn: poweredOn.length,
     avgBrightness,
   };
+}
+
+/** 室内照明控制模式选项：由回路数据去重推导，首项为「全部」。 */
+export function listIndoorLightModes(lights: IndoorLight[]): string[] {
+  return ['全部', ...Array.from(new Set(lights.map((light) => light.mode)))];
+}
+
+/** 按关键字（名称/模式）、控制模式与开关状态真实过滤室内照明回路。 */
+export function filterIndoorLights(lights: IndoorLight[], filter: IndoorLightFilter): IndoorLight[] {
+  const keyword = (filter.keyword ?? '').trim();
+  return lights.filter((light) => {
+    if (keyword && !light.name.includes(keyword) && !light.mode.includes(keyword)) return false;
+    if (filter.mode && filter.mode !== '全部' && light.mode !== filter.mode) return false;
+    if (filter.power === '已开启' && !light.power) return false;
+    if (filter.power === '已关闭' && light.power) return false;
+    return true;
+  });
 }
