@@ -1003,3 +1003,40 @@ export interface IndoorLightFilter {
   mode?: string;
   power?: '全部' | '已开启' | '已关闭';
 }
+
+// 驾驶舱数字孪生楼宇热点状态
+export type BuildingHotspotStatus = 'normal' | 'warning';
+
+// 驾驶舱数字孪生楼宇热点（位置为画布百分比坐标）
+export interface BuildingHotspot {
+  id: string;
+  name: string;
+  x: string;
+  y: string;
+  status: BuildingHotspotStatus;
+  load: string;
+  temp: string;
+  devices: number;
+  subsystem: string;
+}
+
+// 楼宇热点汇总（由热点列表推导）
+export interface BuildingHotspotSummary {
+  total: number;
+  normal: number;
+  warning: number;
+  totalDevices: number;
+}
+
+// 空间单元通行人气记录（名次由通行次数排序推导，不再写死）
+export interface SpacePopularityRow {
+  room: string;
+  building: string;
+  count: number;
+}
+
+// 核心出租空间去化（未出租面积与出租率由总面积、已出租面积推导）
+export interface SpaceLease {
+  totalArea: number;
+  leasedArea: number;
+}

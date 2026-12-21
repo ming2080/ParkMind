@@ -47,6 +47,25 @@ import {
   summarizeDeviceLifecycle,
 } from '../data/deviceLifecycle';
 import {
+  BUILDING_HOTSPOT_STATUS_OPTIONS,
+  INITIAL_BUILDING_HOTSPOTS,
+  filterBuildingHotspots,
+  summarizeBuildingHotspots,
+} from '../data/buildingHotspots';
+import type { BuildingHotspotStatus } from '../data/buildingHotspots';
+import {
+  INITIAL_SPACE_POPULARITY,
+  filterSpacePopularityByBuilding,
+  listSpacePopularityBuildings,
+  rankSpacePopularity,
+} from '../data/spacePopularity';
+import {
+  INITIAL_SPACE_LEASE,
+  calcLeaseGaugeDash,
+  calcLeaseRatePercent,
+  calcUnleasedArea,
+} from '../data/spaceLease';
+import {
   INITIAL_SPACE_TYPES,
   calcSpaceTypeRingDash,
   calcSpaceTypeShare,
@@ -89,6 +108,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [activityFilter, setActivityFilter] = useState<'low' | 'mid' | 'high'>('mid');
   const [currentTimeStr, setCurrentTimeStr] = useState<string>('18:42:15');
   const [selectedBuildingHotspot, setSelectedBuildingHotspot] = useState<string | null>(null);
+  const [hotspotStatusFilter, setHotspotStatusFilter] = useState<'all' | BuildingHotspotStatus>('all');
+  const [popularityBuilding, setPopularityBuilding] = useState<string>('全部');
 
   // Sync prop changes
   useEffect(() => {
@@ -142,64 +163,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     dash: calcSpaceTypeRingDash(item, spaceTypeTotal),
   }));
 
-  // Digital Twin Campus Hotspots
-  const buildingHotspots = [
-    {
-      id: 'A-TOWER',
-      name: 'A座 研发大厦 (18F)',
-      x: '24%',
-      y: '38%',
-      status: 'normal',
-      load: '540 kW',
-      temp: '24.2 ℃',
-      devices: 512,
-      subsystem: '暖通·照明·门禁'
-    },
-    {
-      id: 'B-TOWER',
-      name: 'B座 行政总部 (12F)',
-      x: '76%',
-      y: '34%',
-      status: 'normal',
-      load: '380 kW',
-      temp: '23.5 ℃',
-      devices: 380,
-      subsystem: '变配电·环境感知'
-    },
-    {
-      id: 'POWER-CENTER',
-      name: '动力中心 (冷热站/配电)',
-      x: '50%',
-      y: '22%',
-      status: 'warning',
-      load: '1,740 kW',
-      temp: '冷水 7.2℃',
-      devices: 240,
-      subsystem: '冷热源·10kV变配电'
-    },
-    {
-      id: 'GARAGE',
-      name: '智能地下车库 (B1-B2)',
-      x: '38%',
-      y: '68%',
-      status: 'normal',
-      load: '剩余车位: 142/500',
-      temp: 'CO浓度: 12 ppm',
-      devices: 160,
-      subsystem: '排风排烟·集水泵'
-    },
-    {
-      id: 'PLAZA',
-      name: '中央生态绿化广场景观',
-      x: '58%',
-      y: '56%',
-      status: 'normal',
-      load: '环境指数: 优',
-      temp: '微气象: 22℃ AQI 32',
-      devices: 95,
-      subsystem: '景观照明·喷泉自控'
+  // Digital Twin Campus Hotspots (from data/buildingHotspots; 汇总与状态筛选由数据推导)
+  const [buildingHotspots] = useState(INITIAL_BUILDING_HOTSPOTS);
+  const hotspotSummary = summarizeBuildingHotspots(buildingHotspots);
+  const visibleHotspots = filterBuildingHotspots(buildingHotspots, hotspotStatusFilter);
+  const handleHotspotStatusFilter = (status: 'all' | BuildingHotspotStatus) => {
+    setHotspotStatusFilter(status);
+    // 选中热点被筛掉时同步清除选中态，避免详情与可见热点不一致
+    if (selectedBuildingHotspot && status !== 'all') {
+      const selected = buildingHotspots.find((hotspot) => hotspot.id === selectedBuildingHotspot);
+      if (selected && selected.status !== status) setSelectedBuildingHotspot(null);
     }
-  ];
+  };
+
+  // Space Popularity dataset (from data/spacePopularity; 名次与楼栋选项由数据推导)
+  const rankedPopularity = rankSpacePopularity(INITIAL_SPACE_POPULARITY);
+  const popularityBuildings = listSpacePopularityBuildings(INITIAL_SPACE_POPULARITY);
+  const visiblePopularity = filterSpacePopularityByBuilding(rankedPopularity, popularityBuilding);
+
+  // Space Lease dataset (from data/spaceLease; 未出租面积、出租率与仪表盘弧长由数据推导)
+  const spaceLease = INITIAL_SPACE_LEASE;
+  const unleasedArea = calcUnleasedArea(spaceLease);
+  const leaseRatePercent = calcLeaseRatePercent(spaceLease);
+  const leaseGaugeDash = calcLeaseGaugeDash(spaceLease);
 
   return (
     <div 
@@ -222,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Interactive 3D Hotspot Beacons floating on Campus Buildings */}
       <div className="absolute inset-0 pointer-events-none z-10">
-        {buildingHotspots.map((hotspot) => {
+        {visibleHotspots.map((hotspot) => {
           const isSelected = selectedBuildingHotspot === hotspot.id;
           return (
             <div
@@ -255,10 +241,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span>{hotspot.load}</span>
                   <span className="text-slate-300">{hotspot.temp}</span>
                 </div>
+                {isSelected && (
+                  <div className="mt-1 pt-1 border-t border-[#1a448c]/60 text-[10px] text-slate-300">
+                    接入设备 {hotspot.devices} 台 · {hotspot.subsystem}
+                  </div>
+                )}
               </div>
             </div>
           );
         })}
+      </div>
+
+      {/* 楼宇热点状态筛选：计数与接入设备总数由热点数据推导 */}
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#07173b]/90 border border-[#1b4388]/80 backdrop-blur-md shadow-2xl">
+        {BUILDING_HOTSPOT_STATUS_OPTIONS.map((option) => {
+          const count = option.value === 'all'
+            ? hotspotSummary.total
+            : option.value === 'normal'
+              ? hotspotSummary.normal
+              : hotspotSummary.warning;
+          const isActive = hotspotStatusFilter === option.value;
+          return (
+            <button
+              key={option.value}
+              onClick={() => handleHotspotStatusFilter(option.value)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                isActive
+                  ? 'bg-cyan-500/90 text-white shadow-[0_0_10px_rgba(6,182,212,0.6)]'
+                  : 'text-slate-300 hover:bg-[#0d2a63] hover:text-white'
+              }`}
+            >
+              {option.label} {count}
+            </button>
+          );
+        })}
+        <span className="pl-1.5 ml-0.5 border-l border-[#1a448c]/60 text-[10px] font-mono text-cyan-300">
+          接入设备 {hotspotSummary.totalDevices} 台
+        </span>
       </div>
 
       {/* Floating Emergency Reopen Pill (Placed safely in bottom-right corner, NEVER blocking top title or header) */}
@@ -289,7 +308,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="font-bold text-white tracking-wide">全域楼宇空间业态类型结构分析</span>
                     <span className="px-1.5 py-0.2 text-[9px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 rounded flex items-center gap-1">
                       <Building className="w-2.5 h-2.5 text-cyan-400 animate-pulse" />
-                      4大空间业态
+                      {spaceTypes.length}大空间业态
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-mono">单位：m²</span>
@@ -398,7 +417,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       门禁通行感测
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-400 font-mono">单位：通行次数</span>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={popularityBuilding}
+                      onChange={(e) => setPopularityBuilding(e.target.value)}
+                      className="bg-[#0d2a63] border border-[#1d4c94] rounded-md text-[11px] text-cyan-300 px-1.5 py-0.5 outline-none cursor-pointer"
+                      title="按楼栋筛选空间人气排名"
+                    >
+                      {popularityBuildings.map((building) => (
+                        <option key={building} value={building}>
+                          {building === '全部' ? '全部楼栋' : building}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[11px] text-slate-400 font-mono">单位：通行次数</span>
+                  </div>
                 </div>
 
                 {/* Table Header Strip */}
@@ -409,18 +442,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div>通行次数</div>
                 </div>
 
-                {/* 6 Ranked Rows matching screenshot [1001/T1/125, 1002/T1/121, 1003/T1/89, 1004/T1/88, 1005/T1/87, 1006/T1/56] */}
+                {/* Ranked Rows (见 data/spacePopularity，名次由通行次数推导，楼栋筛选真实过滤) */}
                 <div className="divide-y divide-[#163872]/60 border-x border-b border-[#1d4c94]/70 rounded-b-lg flex-1 overflow-y-auto bg-[#05112c]/80 text-xs font-mono">
-                  {[
-                    { rank: 1, room: '1001室', building: 'T1', count: 125, isTop: true },
-                    { rank: 2, room: '1002室', building: 'T1', count: 121, isTop: true },
-                    { rank: 3, room: '1003室', building: 'T1', count: 89, isTop: true },
-                    { rank: 4, room: '1004室', building: 'T1', count: 88, isTop: false },
-                    { rank: 5, room: '1005室', building: 'T1', count: 87, isTop: false },
-                    { rank: 6, room: '1006室', building: 'T1', count: 56, isTop: false },
-                  ].map((row) => (
+                  {visiblePopularity.map((row) => (
                     <div 
-                      key={row.rank} 
+                      key={row.room} 
                       className="grid grid-cols-4 items-center text-center py-1 px-1 hover:bg-[#0c2452] transition-colors"
                     >
                       <div className="flex justify-center">
@@ -452,7 +478,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       去化监测
                     </span>
                   </div>
-                  <span className="text-[11px] text-cyan-300 font-mono font-bold">出租空间总面积: 3000 m²</span>
+                  <span className="text-[11px] text-cyan-300 font-mono font-bold">出租空间总面积: {spaceLease.totalArea} m²</span>
                 </div>
 
                 {/* 240° Semi-circular Speedometer Gauge + Dual Metric Cards (80% / 2400 m² 已出租 / 600 m² 未出租) */}
@@ -490,7 +516,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         fill="none"
                         stroke="url(#spatialLeaseGrad)"
                         strokeWidth="7"
-                        strokeDasharray="120.6 226.2"
+                        strokeDasharray={leaseGaugeDash}
                         strokeLinecap="round"
                         className="filter drop-shadow-[0_0_8px_rgba(34,211,238,0.7)]"
                       />
@@ -501,7 +527,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {/* Center Percentage */}
                     <div className="absolute top-5 flex flex-col items-center">
                       <span className="text-2xl font-black font-mono text-cyan-300 drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]">
-                        80<span className="text-xs font-normal">%</span>
+                        {leaseRatePercent}<span className="text-xs font-normal">%</span>
                       </span>
                       <span className="text-[9px] text-slate-400">出租率</span>
                     </div>
@@ -512,13 +538,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {/* 已出租: 2400 m² */}
                     <div className="p-2 rounded-xl bg-gradient-to-r from-cyan-950/80 to-[#0c285a]/80 border border-cyan-500/40 flex items-center justify-between shadow-[0_0_10px_rgba(6,182,212,0.2)]">
                       <span className="text-xs text-cyan-200 font-sans font-medium">已出租空间</span>
-                      <span className="font-black text-cyan-300 text-sm">2400 <span className="text-[10px] text-slate-400 font-sans">m²</span></span>
+                      <span className="font-black text-cyan-300 text-sm">{spaceLease.leasedArea} <span className="text-[10px] text-slate-400 font-sans">m²</span></span>
                     </div>
 
                     {/* 未出租: 600 m² */}
                     <div className="p-2 rounded-xl bg-gradient-to-r from-blue-950/80 to-[#0a1e45]/80 border border-blue-500/30 flex items-center justify-between">
                       <span className="text-xs text-slate-300 font-sans font-medium">未出租空间</span>
-                      <span className="font-extrabold text-blue-300 text-sm">600 <span className="text-[10px] text-slate-400 font-sans">m²</span></span>
+                      <span className="font-extrabold text-blue-300 text-sm">{unleasedArea} <span className="text-[10px] text-slate-400 font-sans">m²</span></span>
                     </div>
                   </div>
                 </div>
