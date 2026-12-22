@@ -66,6 +66,26 @@ import {
   summarizeRepairWorkOrders,
 } from '../data/repairWorkOrders';
 import {
+  INITIAL_INSPECTION_WORK_ORDER_LIST,
+  INSPECTION_WORK_ORDER_STATUSES,
+  filterInspectionWorkOrders,
+  summarizeInspectionWorkOrders,
+} from '../data/inspectionWorkOrders';
+import {
+  INITIAL_MAINTENANCE_WORK_ORDER_LIST,
+  MAINTENANCE_WORK_ORDER_STATUSES,
+  filterMaintenanceWorkOrders,
+  summarizeMaintenanceWorkOrders,
+} from '../data/maintenanceWorkOrders';
+import { INITIAL_REPAIR_WORK_ORDER_CONFIGS } from '../data/repairWorkOrderConfigs';
+import { INITIAL_INSPECTION_WORK_ORDER_CONFIGS } from '../data/inspectionWorkOrderConfigs';
+import { INITIAL_ALARM_WORK_ORDER_CONFIGS } from '../data/alarmWorkOrderConfigs';
+import {
+  WORK_ORDER_CONFIG_TABS,
+  filterWorkOrderConfigs,
+  summarizeWorkOrderConfigs,
+} from '../data/workOrderConfigs';
+import {
   INITIAL_SUPPLIER_LIST,
   filterSuppliers,
   getSupplierDeviceTypes,
@@ -266,63 +286,45 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   const [isMaintRecordModalOpen, setIsMaintRecordModalOpen] = useState(false);
   const [selectedMaintRecordItem, setSelectedMaintRecordItem] = useState<any>(null);
 
-  // Inspection Work Order states (25 items)
-  const [inspectionWorkOrderList, setInspectionWorkOrderList] = useState([
-    { id: 'iwo-1', code: 'GDWX202611060001', type: '巡检工单_照明设备', reporter: '赵小乐', company: '长明集团', reportTime: '2026-11-06 16:00:00', assignee: '--', status: '待派单' },
-    { id: 'iwo-2', code: 'GDWX202611060002', type: '巡检工单_照明设备', reporter: '赵小乐', company: '长明集团', reportTime: '2026-11-06 16:00:12', assignee: '--', status: '处理中' },
-    { id: 'iwo-3', code: 'GDWX202611050003', type: '巡检工单_空调设备', reporter: '李大牛', company: '长明集团', reportTime: '2026-11-05 10:20:00', assignee: '张海波', status: '处理中' },
-    { id: 'iwo-4', code: 'GDWX202611050004', type: '巡检工单_给排水设备', reporter: '王工', company: '长明集团', reportTime: '2026-11-05 14:10:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'iwo-5', code: 'GDWX202611040005', type: '巡检工单_消防设备', reporter: '赵主管', company: '长明集团', reportTime: '2026-11-04 09:30:00', assignee: '李小花', status: '已完成' },
-    { id: 'iwo-6', code: 'GDWX202611040006', type: '巡检工单_电气设备', reporter: 'admin1', company: '长明集团', reportTime: '2026-11-04 15:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'iwo-7', code: 'GDWX202611030007', type: '巡检工单_安防设备', reporter: 'admin2', company: '长明集团', reportTime: '2026-11-03 11:20:00', assignee: '张海波', status: '已完成' },
-    { id: 'iwo-8', code: 'GDWX202611030008', type: '巡检工单_特种设备', reporter: '赵小乐', company: '长明集团', reportTime: '2026-11-03 16:40:00', assignee: '--', status: '待派单' },
-    { id: 'iwo-9', code: 'GDWX202611020009', type: '巡检工单_暖通设备', reporter: '李大牛', company: '长明集团', reportTime: '2026-11-02 13:15:00', assignee: '陈工', status: '处理中' },
-    { id: 'iwo-10', code: 'GDWX202611010010', type: '巡检工单_弱电系统', reporter: '王工', company: '长明集团', reportTime: '2026-11-01 08:50:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'iwo-11', code: 'GDWX202610310011', type: '巡检工单_变配电柜', reporter: '李姚明', company: '长明集团', reportTime: '2026-10-31 09:10:00', assignee: '王工', status: '已完成' },
-    { id: 'iwo-12', code: 'GDWX202610300012', type: '巡检工单_水泵房', reporter: '陈工', company: '长明集团', reportTime: '2026-10-30 14:00:00', assignee: '张海波', status: '已完成' },
-    { id: 'iwo-13', code: 'GDWX202610290013', type: '巡检工单_冷却塔', reporter: '赵主管', company: '长明集团', reportTime: '2026-10-29 11:30:00', assignee: '李小花', status: '已完成' },
-    { id: 'iwo-14', code: 'GDWX202610280014', type: '巡检工单_红外防区', reporter: '刘大牛', company: '长明集团', reportTime: '2026-10-28 16:20:00', assignee: '陈工', status: '已完成' },
-    { id: 'iwo-15', code: 'GDWX202610270015', type: '巡检工单_应急照明', reporter: '王工', company: '长明集团', reportTime: '2026-10-27 10:10:00', assignee: '李姚明', status: '已完成' },
-    { id: 'iwo-16', code: 'GDWX202610260016', type: '巡检工单_UPS电源', reporter: '张海波', company: '长明集团', reportTime: '2026-10-26 15:40:00', assignee: '赵主管', status: '已完成' },
-    { id: 'iwo-17', code: 'GDWX202610250017', type: '巡检工单_道闸门禁', reporter: '李小花', company: '长明集团', reportTime: '2026-10-25 09:00:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'iwo-18', code: 'GDWX202610240018', type: '巡检工单_楼宇自控', reporter: '陈工', company: '长明集团', reportTime: '2026-10-24 13:30:00', assignee: '王工', status: '已完成' },
-    { id: 'iwo-19', code: 'GDWX202610230019', type: '巡检工单_光伏逆变器', reporter: '赵主管', company: '长明集团', reportTime: '2026-10-23 11:15:00', assignee: '李姚明', status: '已完成' },
-    { id: 'iwo-20', code: 'GDWX202610220020', type: '巡检工单_气体灭火', reporter: '刘大牛', company: '长明集团', reportTime: '2026-10-22 14:50:00', assignee: '张海波', status: '已完成' },
-    { id: 'iwo-21', code: 'GDWX202610210021', type: '巡检工单_无负压水泵', reporter: '王工', company: '长明集团', reportTime: '2026-10-21 08:30:00', assignee: '李小花', status: '已完成' },
-    { id: 'iwo-22', code: 'GDWX202610200022', type: '巡检工单_人脸识别闸机', reporter: '张海波', company: '长明集团', reportTime: '2026-10-20 16:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'iwo-23', code: 'GDWX202610190023', type: '巡检工单_客梯急停按钮', reporter: '李姚明', company: '长明集团', reportTime: '2026-10-19 10:20:00', assignee: '赵主管', status: '已完成' },
-    { id: 'iwo-24', code: 'GDWX202610180024', type: '巡检工单_CO传感器', reporter: '陈工', company: '长明集团', reportTime: '2026-10-18 15:10:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'iwo-25', name: '巡检工单_景观喷泉控制柜', code: 'GDWX202610170025', type: '巡检工单_给排水', reporter: '赵主管', company: '长明集团', reportTime: '2026-10-17 09:40:00', assignee: '王工', status: '已完成' },
-  ]);
+  // 巡检工单（数据在 ../data/inspectionWorkOrders，查询真实过滤、统计由数据推导）
+  const [inspectionWorkOrderList, setInspectionWorkOrderList] = useState(INITIAL_INSPECTION_WORK_ORDER_LIST);
+  const inspectionWorkOrderSummary = useMemo(
+    () => summarizeInspectionWorkOrders(inspectionWorkOrderList),
+    [inspectionWorkOrderList],
+  );
+  const [inspOrderQueryText, setInspOrderQueryText] = useState('');
+  const [inspOrderQueryStatus, setInspOrderQueryStatus] = useState('全部');
+  const [inspOrderStartDate, setInspOrderStartDate] = useState('2026-10-01');
+  const [inspOrderEndDate, setInspOrderEndDate] = useState('2026-11-30');
+  const filteredInspectionWorkOrderList = useMemo(
+    () => filterInspectionWorkOrders(inspectionWorkOrderList, {
+      keyword: inspOrderQueryText,
+      status: inspOrderQueryStatus,
+      startDate: inspOrderStartDate,
+      endDate: inspOrderEndDate,
+    }),
+    [inspectionWorkOrderList, inspOrderQueryText, inspOrderQueryStatus, inspOrderStartDate, inspOrderEndDate],
+  );
 
-  // Maintenance Work Order states (25 items)
-  const [maintenanceWorkOrderList, setMaintenanceWorkOrderList] = useState([
-    { id: 'mwo-1', code: 'GDWX202611060011', type: '维保工单_暖通设备', reporter: '张工', company: '长明集团', reportTime: '2026-11-06 14:00:00', assignee: '--', status: '待派单' },
-    { id: 'mwo-2', code: 'GDWX202611060012', type: '维保工单_电气设备', reporter: '李经理', company: '长明集团', reportTime: '2026-11-06 15:30:00', assignee: '张海波', status: '处理中' },
-    { id: 'mwo-3', code: 'GDWX202611050013', type: '维保工单_消防设备', reporter: '王工', company: '长明集团', reportTime: '2026-11-05 09:10:00', assignee: '赵主管', status: '已完成' },
-    { id: 'mwo-4', code: 'GDWX202611050014', type: '维保工单_照明设备', reporter: '赵小乐', company: '长明集团', reportTime: '2026-11-05 11:25:00', assignee: '李姚明', status: '已完成' },
-    { id: 'mwo-5', code: 'GDWX202611040015', type: '维保工单_特种设备', reporter: 'admin1', company: '长明集团', reportTime: '2026-11-04 10:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'mwo-6', code: 'GDWX202611040016', type: '维保工单_给排水设备', reporter: 'admin2', company: '长明集团', reportTime: '2026-11-04 14:30:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'mwo-7', code: 'GDWX202611030017', type: '维保工单_安防设备', reporter: '张工', company: '长明集团', reportTime: '2026-11-03 13:10:00', assignee: '--', status: '待派单' },
-    { id: 'mwo-8', code: 'GDWX202611030018', type: '维保工单_暖通设备', reporter: '李经理', company: '长明集团', reportTime: '2026-11-03 16:20:00', assignee: '张海波', status: '处理中' },
-    { id: 'mwo-9', code: 'GDWX202611020019', type: '维保工单_弱电系统', reporter: '王工', company: '长明集团', reportTime: '2026-11-02 11:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'mwo-10', code: 'GDWX202611010020', type: '维保工单_照明设备', reporter: '赵小乐', company: '长明集团', reportTime: '2026-11-01 15:40:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'mwo-11', code: 'GDWX202610310021', type: '维保工单_冷水机组', reporter: '张工', company: '长明集团', reportTime: '2026-10-31 10:00:00', assignee: '李姚明', status: '已完成' },
-    { id: 'mwo-12', code: 'GDWX202610300022', type: '维保工单_高压断路器', reporter: '李经理', company: '长明集团', reportTime: '2026-10-30 14:20:00', assignee: '王工', status: '已完成' },
-    { id: 'mwo-13', code: 'GDWX202610290023', type: '维保工单_消火栓泵', reporter: '王工', company: '长明集团', reportTime: '2026-10-29 09:30:00', assignee: '陈工', status: '已完成' },
-    { id: 'mwo-14', code: 'GDWX202610280024', type: '维保工单_景观水泵', reporter: '赵小乐', company: '长明集团', reportTime: '2026-10-28 15:10:00', assignee: '赵主管', status: '已完成' },
-    { id: 'mwo-15', code: 'GDWX202610270025', type: '维保工单_人行闸机', reporter: 'admin1', company: '长明集团', reportTime: '2026-10-27 11:00:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'mwo-16', code: 'GDWX202610260026', type: '维保工单_核心交换机', reporter: 'admin2', company: '长明集团', reportTime: '2026-10-26 16:20:00', assignee: '李小花', status: '已完成' },
-    { id: 'mwo-17', code: 'GDWX202610250027', type: '维保工单_水箱液位计', reporter: '张工', company: '长明集团', reportTime: '2026-10-25 10:00:00', assignee: '张海波', status: '已完成' },
-    { id: 'mwo-18', code: 'GDWX202610240028', type: '维保工单_风机控制箱', reporter: '李经理', company: '长明集团', reportTime: '2026-10-24 14:30:00', assignee: '李姚明', status: '已完成' },
-    { id: 'mwo-19', code: 'GDWX202610230029', type: '维保工单_光伏逆变器', reporter: '王工', company: '长明集团', reportTime: '2026-10-23 09:15:00', assignee: '王工', status: '已完成' },
-    { id: 'mwo-20', code: 'GDWX202610220030', type: '维保工单_客梯钢丝绳', reporter: '赵小乐', company: '长明集团', reportTime: '2026-10-22 13:00:00', assignee: '陈工', status: '已完成' },
-    { id: 'mwo-21', code: 'GDWX202610210031', type: '维保工单_弱电机柜', reporter: 'admin1', company: '长明集团', reportTime: '2026-10-21 15:40:00', assignee: '赵主管', status: '已完成' },
-    { id: 'mwo-22', code: 'GDWX202610200032', type: '维保工单_稳压加压泵', reporter: 'admin2', company: '长明集团', reportTime: '2026-10-20 10:20:00', assignee: '刘大牛', status: '已完成' },
-    { id: 'mwo-23', code: 'GDWX202610190033', type: '维保工单_LED控制器', reporter: '张工', company: '长明集团', reportTime: '2026-10-19 19:30:00', assignee: '李小花', status: '已完成' },
-    { id: 'mwo-24', code: 'GDWX202610180034', type: '维保工单_蓄电池组', reporter: '李经理', company: '长明集团', reportTime: '2026-10-18 14:00:00', assignee: '张海波', status: '已完成' },
-    { id: 'mwo-25', code: 'GDWX202610170035', type: '维保工单_防盗探测器', reporter: '王工', company: '长明集团', reportTime: '2026-10-17 09:00:00', assignee: '陈工', status: '已完成' },
-  ]);
+  // 维保工单（数据在 ../data/maintenanceWorkOrders，查询真实过滤、统计由数据推导）
+  const [maintenanceWorkOrderList, setMaintenanceWorkOrderList] = useState(INITIAL_MAINTENANCE_WORK_ORDER_LIST);
+  const maintenanceWorkOrderSummary = useMemo(
+    () => summarizeMaintenanceWorkOrders(maintenanceWorkOrderList),
+    [maintenanceWorkOrderList],
+  );
+  const [maintOrderQueryText, setMaintOrderQueryText] = useState('');
+  const [maintOrderQueryStatus, setMaintOrderQueryStatus] = useState('全部');
+  const [maintOrderStartDate, setMaintOrderStartDate] = useState('2026-10-01');
+  const [maintOrderEndDate, setMaintOrderEndDate] = useState('2026-11-30');
+  const filteredMaintenanceWorkOrderList = useMemo(
+    () => filterMaintenanceWorkOrders(maintenanceWorkOrderList, {
+      keyword: maintOrderQueryText,
+      status: maintOrderQueryStatus,
+      startDate: maintOrderStartDate,
+      endDate: maintOrderEndDate,
+    }),
+    [maintenanceWorkOrderList, maintOrderQueryText, maintOrderQueryStatus, maintOrderStartDate, maintOrderEndDate],
+  );
 
   // Repair Work Order states matching screenshot image_3a38b121.png (25 items)
   const [repairOrderList, setRepairOrderList] = useState(INITIAL_REPAIR_ORDER_LIST);
@@ -356,89 +358,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [maintenanceModalAction, setMaintenanceModalAction] = useState('派单');
 
-  // Work Order Configuration states (matching screenshot image_3969a9cf.png) (25 items each)
+  // 工单配置（数据在 ../data/*WorkOrderConfigs，报修类型查询真实过滤）
   const [configTab, setConfigTab] = useState<'维修工单' | '巡检工单' | '告警工单'>('维修工单');
-  const [repairConfigs, setRepairConfigs] = useState([
-    { id: 'cfg-1', repairType: '门禁设备', dispatchType: '自动', assignee: '刘小亚、李民博', timeLimit: '30min', transferTime: '1min', updateTime: '2026-11-06 15:20' },
-    { id: 'cfg-2', repairType: '监控设备', dispatchType: '自动', assignee: '张小军', timeLimit: '60min', transferTime: '1min', updateTime: '2026-11-06 14:10' },
-    { id: 'cfg-3', repairType: '空调设备', dispatchType: '手动', assignee: '赵大伟', timeLimit: '30min', transferTime: '--', updateTime: '2026-11-05 11:00' },
-    { id: 'cfg-4', repairType: '照明设备', dispatchType: '手动', assignee: '陈宜春', timeLimit: '30min', transferTime: '--', updateTime: '2026-11-05 09:30' },
-    { id: 'cfg-5', repairType: '消防报警', dispatchType: '自动', assignee: '王工', timeLimit: '15min', transferTime: '1min', updateTime: '2026-11-04 16:20' },
-    { id: 'cfg-6', repairType: '给排水泵', dispatchType: '手动', assignee: '刘大牛', timeLimit: '45min', transferTime: '--', updateTime: '2026-11-04 10:15' },
-    { id: 'cfg-7', repairType: '电梯系统', dispatchType: '自动', assignee: '罗工', timeLimit: '20min', transferTime: '2min', updateTime: '2026-11-03 13:40' },
-    { id: 'cfg-8', repairType: '安防监控', dispatchType: '手动', assignee: '李姚明', timeLimit: '60min', transferTime: '--', updateTime: '2026-11-03 08:50' },
-    { id: 'cfg-9', repairType: '弱电网络', dispatchType: '自动', assignee: '张海波', timeLimit: '30min', transferTime: '1min', updateTime: '2026-11-02 11:25' },
-    { id: 'cfg-10', repairType: '智能照明', dispatchType: '手动', assignee: '赵小乐', timeLimit: '30min', transferTime: '--', updateTime: '2026-11-01 16:00' },
-    { id: 'cfg-11', repairType: '高压柜', dispatchType: '自动', assignee: '李姚明', timeLimit: '20min', transferTime: '1min', updateTime: '2026-10-31 10:00' },
-    { id: 'cfg-12', repairType: '发电机组', dispatchType: '手动', assignee: '王工', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-30 14:15' },
-    { id: 'cfg-13', repairType: '冷水机组', dispatchType: '自动', assignee: '陈工', timeLimit: '25min', transferTime: '2min', updateTime: '2026-10-29 09:30' },
-    { id: 'cfg-14', repairType: '新风机组', dispatchType: '手动', assignee: '赵主管', timeLimit: '40min', transferTime: '--', updateTime: '2026-10-28 15:10' },
-    { id: 'cfg-15', repairType: '水泵控制柜', dispatchType: '自动', assignee: '刘大牛', timeLimit: '30min', transferTime: '1min', updateTime: '2026-10-27 11:00' },
-    { id: 'cfg-16', repairType: '气体灭火', dispatchType: '自动', assignee: '李小花', timeLimit: '10min', transferTime: '1min', updateTime: '2026-10-26 16:20' },
-    { id: 'cfg-17', repairType: '道闸闸机', dispatchType: '手动', assignee: '张海波', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-25 10:00' },
-    { id: 'cfg-18', repairType: '光伏逆变器', dispatchType: '自动', assignee: '李姚明', timeLimit: '30min', transferTime: '1min', updateTime: '2026-10-24 14:30' },
-    { id: 'cfg-19', repairType: '扶梯控制盒', dispatchType: '自动', assignee: '王工', timeLimit: '15min', transferTime: '1min', updateTime: '2026-10-23 09:15' },
-    { id: 'cfg-20', repairType: '温湿度传感器', dispatchType: '手动', assignee: '陈工', timeLimit: '45min', transferTime: '--', updateTime: '2026-10-22 13:00' },
-    { id: 'cfg-21', repairType: '烟感警报器', dispatchType: '自动', assignee: '赵主管', timeLimit: '10min', transferTime: '1min', updateTime: '2026-10-21 15:40' },
-    { id: 'cfg-22', repairType: '无负压加压泵', dispatchType: '手动', assignee: '刘大牛', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-20 10:20' },
-    { id: 'cfg-23', repairType: 'LED景观大屏', dispatchType: '手动', assignee: '李小花', timeLimit: '60min', transferTime: '--', updateTime: '2026-10-19 19:30' },
-    { id: 'cfg-24', repairType: '核心交换机', dispatchType: '自动', assignee: '张海波', timeLimit: '20min', transferTime: '1min', updateTime: '2026-10-18 14:00' },
-    { id: 'cfg-25', repairType: '周界红外', dispatchType: '自动', assignee: '陈工', timeLimit: '15min', transferTime: '1min', updateTime: '2026-10-17 09:00' },
-  ]);
-  const [inspectionConfigs, setInspectionConfigs] = useState([
-    { id: 'icfg-1', repairType: '水箱巡检点位', dispatchType: '自动', assignee: '巡检一组 (赵小乐)', timeLimit: '60min', transferTime: '5min', updateTime: '2026-11-06 10:00' },
-    { id: 'icfg-2', repairType: '空调机房日常巡检', dispatchType: '自动', assignee: '暖通班组 (张海波)', timeLimit: '45min', transferTime: '2min', updateTime: '2026-11-06 09:15' },
-    { id: 'icfg-3', repairType: '变配电高低压柜巡检', dispatchType: '手动', assignee: '强电班组 (李姚明)', timeLimit: '30min', transferTime: '--', updateTime: '2026-11-05 14:00' },
-    { id: 'icfg-4', repairType: '消防喷淋系统巡检', dispatchType: '自动', assignee: '消防班组 (王工)', timeLimit: '30min', transferTime: '2min', updateTime: '2026-11-05 11:30' },
-    { id: 'icfg-5', repairType: '电梯运行安全巡检', dispatchType: '手动', assignee: '特种设备组 (赵主管)', timeLimit: '20min', transferTime: '--', updateTime: '2026-11-04 16:00' },
-    { id: 'icfg-6', repairType: '公共区域照明巡检', dispatchType: '自动', assignee: '照明运维组 (陈工)', timeLimit: '60min', transferTime: '5min', updateTime: '2026-11-04 08:30' },
-    { id: 'icfg-7', repairType: '弱电机房温湿度巡检', dispatchType: '自动', assignee: '弱电班组 (刘大牛)', timeLimit: '30min', transferTime: '1min', updateTime: '2026-11-03 15:20' },
-    { id: 'icfg-8', repairType: '给排水管网巡检', dispatchType: '手动', assignee: '给排水班组 (李小花)', timeLimit: '60min', transferTime: '--', updateTime: '2026-11-03 10:00' },
-    { id: 'icfg-9', repairType: '安防监控摄像头巡检', dispatchType: '自动', assignee: '安防班组 (张工)', timeLimit: '45min', transferTime: '3min', updateTime: '2026-11-02 13:10' },
-    { id: 'icfg-10', repairType: '夜间综合亮化巡检', dispatchType: '手动', assignee: '夜班巡检组', timeLimit: '90min', transferTime: '--', updateTime: '2026-11-01 20:00' },
-    { id: 'icfg-11', repairType: '配电室地沟防鼠网巡检', dispatchType: '自动', assignee: '强电班组 (李姚明)', timeLimit: '30min', transferTime: '2min', updateTime: '2026-10-31 09:30' },
-    { id: 'icfg-12', repairType: '冷却塔风机振动巡检', dispatchType: '自动', assignee: '暖通班组 (张海波)', timeLimit: '40min', transferTime: '2min', updateTime: '2026-10-30 11:15' },
-    { id: 'icfg-13', repairType: '应急疏散指示标志巡检', dispatchType: '手动', assignee: '消防班组 (王工)', timeLimit: '60min', transferTime: '--', updateTime: '2026-10-29 14:00' },
-    { id: 'icfg-14', repairType: '生活水泵止回阀测试巡检', dispatchType: '手动', assignee: '给排水班组 (李小花)', timeLimit: '45min', transferTime: '--', updateTime: '2026-10-28 10:20' },
-    { id: 'icfg-15', repairType: '周界脉冲电子围栏巡检', dispatchType: '自动', assignee: '安防班组 (张工)', timeLimit: '30min', transferTime: '1min', updateTime: '2026-10-27 15:40' },
-    { id: 'icfg-16', repairType: '数据中心核心机柜巡检', dispatchType: '自动', assignee: '弱电班组 (刘大牛)', timeLimit: '30min', transferTime: '1min', updateTime: '2026-10-26 08:50' },
-    { id: 'icfg-17', repairType: '扶梯裙板安全开关巡检', dispatchType: '手动', assignee: '特种设备组 (赵主管)', timeLimit: '20min', transferTime: '--', updateTime: '2026-10-25 13:10' },
-    { id: 'icfg-18', repairType: '车库防爆排风机巡检', dispatchType: '自动', assignee: '暖通班组 (陈工)', timeLimit: '45min', transferTime: '3min', updateTime: '2026-10-24 16:00' },
-    { id: 'icfg-19', name: '光伏防雷接地巡检', repairType: '电气设备', dispatchType: '手动', assignee: '强电班组 (李姚明)', timeLimit: '60min', transferTime: '--', updateTime: '2026-10-23 10:30' },
-    { id: 'icfg-20', repairType: '防火卷帘下落联动巡检', dispatchType: '自动', assignee: '消防班组 (王工)', timeLimit: '30min', transferTime: '2min', updateTime: '2026-10-22 14:20' },
-    { id: 'icfg-21', repairType: '排水井浮球液位计巡检', dispatchType: '手动', assignee: '给排水班组 (刘大牛)', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-21 09:10' },
-    { id: 'icfg-22', repairType: '门禁读卡器红外对射巡检', dispatchType: '自动', assignee: '弱电班组 (李小花)', timeLimit: '30min', transferTime: '1min', updateTime: '2026-10-20 11:45' },
-    { id: 'icfg-23', repairType: '观光电梯玻璃井道巡检', dispatchType: '手动', assignee: '特种设备组 (赵主管)', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-19 15:00' },
-    { id: 'icfg-24', repairType: '智能照明控制器巡检', dispatchType: '自动', assignee: '照明运维组 (陈工)', timeLimit: '45min', transferTime: '2min', updateTime: '2026-10-18 10:10' },
-    { id: 'icfg-25', repairType: '蓄电池房氢气检测计巡检', dispatchType: '自动', assignee: '强电班组 (张海波)', timeLimit: '20min', transferTime: '1min', updateTime: '2026-10-17 14:30' },
-  ]);
-  const [alarmConfigs, setAlarmConfigs] = useState([
-    { id: 'acfg-1', repairType: '火灾烟感告警派单', dispatchType: '自动', assignee: '消防应急值班组 (王工)', timeLimit: '5min', transferTime: '1min', updateTime: '2026-11-06 18:00' },
-    { id: 'acfg-2', repairType: '冷水机组超温告警', dispatchType: '自动', assignee: '暖通机电组 (张海波)', timeLimit: '15min', transferTime: '2min', updateTime: '2026-11-06 16:30' },
-    { id: 'acfg-3', repairType: '给排水管网水压异常告警', dispatchType: '自动', assignee: '给排水班组 (刘大牛)', timeLimit: '20min', transferTime: '2min', updateTime: '2026-11-05 11:45' },
-    { id: 'acfg-4', repairType: '变压器超载告警', dispatchType: '自动', assignee: '强电值班班组 (李姚明)', timeLimit: '10min', transferTime: '1min', updateTime: '2026-11-05 09:20' },
-    { id: 'acfg-5', repairType: '门禁强行闯入告警', dispatchType: '手动', assignee: '安防监控组 (赵主管)', timeLimit: '10min', transferTime: '--', updateTime: '2026-11-04 22:10' },
-    { id: 'acfg-6', repairType: '电梯困人紧急告警', dispatchType: '自动', assignee: '电梯应急救援组 (罗工)', timeLimit: '5min', transferTime: '1min', updateTime: '2026-11-04 15:30' },
-    { id: 'acfg-7', repairType: '地下车库排风机故障告警', dispatchType: '手动', assignee: '机电设备组 (陈工)', timeLimit: '30min', transferTime: '--', updateTime: '2026-11-03 14:15' },
-    { id: 'acfg-8', repairType: '弱电机房UPS断电告警', dispatchType: '自动', assignee: '弱电运维组 (张海波)', timeLimit: '10min', transferTime: '1min', updateTime: '2026-11-03 08:00' },
-    { id: 'acfg-9', repairType: '照明回路过载告警', dispatchType: '手动', assignee: '照明班组 (赵小乐)', timeLimit: '45min', transferTime: '--', updateTime: '2026-11-02 17:50' },
-    { id: 'acfg-10', repairType: ' perimeter 防区越界告警', dispatchType: '自动', assignee: '安防应急班组', timeLimit: '15min', transferTime: '2min', updateTime: '2026-11-01 23:30' },
-    { id: 'acfg-11', repairType: '消防喷淋水压过低告警', dispatchType: '自动', assignee: '消防应急值班组 (王工)', timeLimit: '10min', transferTime: '1min', updateTime: '2026-10-31 08:20' },
-    { id: 'acfg-12', repairType: '高压柜弧光保护告警', dispatchType: '自动', assignee: '强电值班班组 (李姚明)', timeLimit: '5min', transferTime: '1min', updateTime: '2026-10-30 16:40' },
-    { id: 'acfg-13', repairType: '集水井超高水位告警', dispatchType: '自动', assignee: '给排水班组 (刘大牛)', timeLimit: '15min', transferTime: '1min', updateTime: '2026-10-29 11:10' },
-    { id: 'acfg-14', repairType: '冷冻水流量低下告警', dispatchType: '自动', assignee: '暖通机电组 (张海波)', timeLimit: '20min', transferTime: '2min', updateTime: '2026-10-28 14:50' },
-    { id: 'acfg-15', repairType: '视频监控信号丢失告警', dispatchType: '手动', assignee: '安防监控组 (赵主管)', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-27 09:30' },
-    { id: 'acfg-16', repairType: '弱电核心路由宕机告警', dispatchType: '自动', assignee: '弱电运维组 (李小花)', timeLimit: '10min', transferTime: '1min', updateTime: '2026-10-26 13:15' },
-    { id: 'acfg-17', repairType: '电梯安全回路断开告警', dispatchType: '自动', assignee: '电梯救援组 (罗工)', timeLimit: '5min', transferTime: '1min', updateTime: '2026-10-25 17:00' },
-    { id: 'acfg-18', repairType: '夜景亮化断路器跳闸告警', dispatchType: '手动', assignee: '照明班组 (陈工)', timeLimit: '40min', transferTime: '--', updateTime: '2026-10-24 21:00' },
-    { id: 'acfg-19', repairType: '配电房气体灭火喷放告警', dispatchType: '自动', assignee: '消防应急班组 (王工)', timeLimit: '5min', transferTime: '1min', updateTime: '2026-10-23 10:40' },
-    { id: 'acfg-20', repairType: '生活水泵变频器故障告警', dispatchType: '自动', assignee: '给排水班组 (刘大牛)', timeLimit: '20min', transferTime: '2min', updateTime: '2026-10-22 15:20' },
-    { id: 'acfg-21', repairType: '人脸闸机尾随强闯告警', dispatchType: '手动', assignee: '安防监控组 (赵主管)', timeLimit: '15min', transferTime: '--', updateTime: '2026-10-21 11:00' },
-    { id: 'acfg-22', repairType: '精密空调高湿告警', dispatchType: '自动', assignee: '弱电运维组 (张海波)', timeLimit: '20min', transferTime: '1min', updateTime: '2026-10-20 16:30' },
-    { id: 'acfg-23', repairType: '发电机燃油低油位告警', dispatchType: '手动', assignee: '强电班组 (李姚明)', timeLimit: '30min', transferTime: '--', updateTime: '2026-10-19 08:50' },
-    { id: 'acfg-24', repairType: '新风压差开关过堵告警', dispatchType: '自动', assignee: '暖通班组 (陈工)', timeLimit: '30min', transferTime: '2min', updateTime: '2026-10-18 14:10' },
-    { id: 'acfg-25', repairType: '车库CO气体超标告警', dispatchType: '自动', assignee: '机电应急组 (刘大牛)', timeLimit: '15min', transferTime: '1min', updateTime: '2026-10-17 12:00' },
-  ]);
+  const [repairConfigs, setRepairConfigs] = useState(INITIAL_REPAIR_WORK_ORDER_CONFIGS);
+  const [inspectionConfigs, setInspectionConfigs] = useState(INITIAL_INSPECTION_WORK_ORDER_CONFIGS);
+  const [alarmConfigs, setAlarmConfigs] = useState(INITIAL_ALARM_WORK_ORDER_CONFIGS);
   const [configQueryType, setConfigQueryType] = useState('');
   const [isAddCfgModalOpen, setIsAddCfgModalOpen] = useState(false);
   const [isEditCfgModalOpen, setIsEditCfgModalOpen] = useState(false);
@@ -446,6 +370,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   const [selectedCfgItem, setSelectedCfgItem] = useState<any>(null);
   const configList = configTab === '维修工单' ? repairConfigs : configTab === '巡检工单' ? inspectionConfigs : alarmConfigs;
   const setConfigList = configTab === '维修工单' ? setRepairConfigs : configTab === '巡检工单' ? setInspectionConfigs : setAlarmConfigs;
+  const configSummary = useMemo(() => summarizeWorkOrderConfigs(configList), [configList]);
+  const filteredConfigList = useMemo(
+    () => filterWorkOrderConfigs(configList, configQueryType),
+    [configList, configQueryType],
+  );
 
   const [formRepairType, setFormRepairType] = useState('门禁设备');
   const [formDispatchType, setFormDispatchType] = useState('自动');
@@ -2992,7 +2921,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                   <div>
                     <div className="text-slate-400 text-xs">计划总数</div>
-                    <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">2</div>
+                    <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">{inspectionPlanList.length}</div>
                   </div>
                   <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300">
                     <Clock className="w-6 h-6" />
@@ -3001,7 +2930,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                   <div>
                     <div className="text-slate-400 text-xs">任务总数</div>
-                    <div className="text-2xl font-bold text-blue-300 font-mono mt-1">888</div>
+                    <div className="text-2xl font-bold text-blue-300 font-mono mt-1">{inspectionWorkOrderSummary.total}</div>
                   </div>
                   <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-300">
                     <FileText className="w-6 h-6" />
@@ -3010,7 +2939,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                   <div>
                     <div className="text-slate-400 text-xs">任务完成总数</div>
-                    <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">420</div>
+                    <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">{inspectionWorkOrderSummary.completed}</div>
                   </div>
                   <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
                     <CheckCircle className="w-6 h-6" />
@@ -3023,17 +2952,16 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                   <span className="text-slate-300 font-bold">查询:</span>
                   <div className="flex items-center gap-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl px-3 py-1.5 font-mono">
-                    <input type="date" defaultValue="2026-11-01" className="bg-transparent text-white focus:outline-none text-xs" />
+                    <input type="date" value={inspOrderStartDate} onChange={(e) => { setInspOrderStartDate(e.target.value); setInspOrderPage(1); }} className="bg-transparent text-white focus:outline-none text-xs" />
                     <span className="text-slate-500">-</span>
-                    <input type="date" defaultValue="2026-11-30" className="bg-transparent text-white focus:outline-none text-xs" />
+                    <input type="date" value={inspOrderEndDate} onChange={(e) => { setInspOrderEndDate(e.target.value); setInspOrderPage(1); }} className="bg-transparent text-white focus:outline-none text-xs" />
                   </div>
-                  <select className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400">
-                    <option>待派单</option>
-                    <option>处理中</option>
-                    <option>已完成</option>
+                  <select value={inspOrderQueryStatus} onChange={(e) => { setInspOrderQueryStatus(e.target.value); setInspOrderPage(1); }} className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400">
+                    {INSPECTION_WORK_ORDER_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                   </select>
-                  <input type="text" placeholder="提单人/工单号" className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-                  <button onClick={() => triggerToast('已重置查询条件')} className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer">重置</button>
+                  <input type="text" value={inspOrderQueryText} onChange={(e) => { setInspOrderQueryText(e.target.value); setInspOrderPage(1); }} placeholder="提单人/工单号" className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+                  <button onClick={() => { setInspOrderQueryText(''); setInspOrderQueryStatus('全部'); setInspOrderStartDate('2026-10-01'); setInspOrderEndDate('2026-11-30'); setInspOrderPage(1); triggerToast('已重置查询条件'); }} className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer">重置</button>
+                  <span className="text-slate-400">待派单 <span className="text-purple-300 font-bold">{inspectionWorkOrderSummary.pending}</span> · 处理中 <span className="text-blue-300 font-bold">{inspectionWorkOrderSummary.inProgress}</span></span>
                 </div>
               </div>
 
@@ -3055,7 +2983,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#133063]">
-                      {inspectionWorkOrderList.slice((inspOrderPage - 1) * 10, inspOrderPage * 10).map((item, index) => (
+                      {filteredInspectionWorkOrderList.slice((inspOrderPage - 1) * 10, inspOrderPage * 10).map((item, index) => (
                         <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                           <td className="px-5 py-3.5 font-bold text-white">{(inspOrderPage - 1) * 10 + index + 1}</td>
                           <td className="px-4 py-3.5 font-bold text-cyan-300">{item.code}</td>
@@ -3092,7 +3020,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <div className="p-4 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between text-xs font-mono text-slate-400">
                   <div className="flex items-center gap-2">
                     <span>总共</span>
-                    <span className="text-cyan-300 font-bold">{inspectionWorkOrderList.length}</span>
+                    <span className="text-cyan-300 font-bold">{filteredInspectionWorkOrderList.length}</span>
                     <span>条</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -3103,7 +3031,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     >
                       上一页
                     </button>
-                    {Array.from({ length: Math.ceil(inspectionWorkOrderList.length / 10) }, (_, i) => i + 1).map(p => (
+                    {Array.from({ length: Math.ceil(filteredInspectionWorkOrderList.length / 10) }, (_, i) => i + 1).map(p => (
                       <button
                         key={p}
                         onClick={() => setInspOrderPage(p)}
@@ -3117,8 +3045,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                       </button>
                     ))}
                     <button 
-                      disabled={inspOrderPage >= Math.ceil(inspectionWorkOrderList.length / 10)}
-                      onClick={() => setInspOrderPage(p => Math.min(Math.ceil(inspectionWorkOrderList.length / 10), p + 1))}
+                      disabled={inspOrderPage >= Math.ceil(filteredInspectionWorkOrderList.length / 10)}
+                      onClick={() => setInspOrderPage(p => Math.min(Math.ceil(filteredInspectionWorkOrderList.length / 10), p + 1))}
                       className="px-3 py-1 rounded bg-[#081b42] border border-[#133063] text-slate-300 hover:bg-[#0c285e] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                     >
                       下一页
@@ -3344,21 +3272,21 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">计划总数</div>
-                  <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">10</div>
+                  <div className="text-2xl font-bold text-cyan-300 font-mono mt-1">{maintenancePlanList.length}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300"><Clock className="w-6 h-6" /></div>
               </div>
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">任务总数</div>
-                  <div className="text-2xl font-bold text-blue-300 font-mono mt-1">888</div>
+                  <div className="text-2xl font-bold text-blue-300 font-mono mt-1">{maintenanceWorkOrderSummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-300"><FileText className="w-6 h-6" /></div>
               </div>
               <div className="bg-[#06122d] border border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-slate-400 text-xs">任务完成总数</div>
-                  <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">420</div>
+                  <div className="text-2xl font-bold text-emerald-300 font-mono mt-1">{maintenanceWorkOrderSummary.completed}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300"><CheckCircle className="w-6 h-6" /></div>
               </div>
@@ -3369,17 +3297,16 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="text-slate-300 font-bold">查询:</span>
                 <div className="flex items-center gap-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl px-3 py-1.5 font-mono">
-                  <input type="date" defaultValue="2026-11-01" className="bg-transparent text-white focus:outline-none text-xs" />
+                  <input type="date" value={maintOrderStartDate} onChange={(e) => { setMaintOrderStartDate(e.target.value); setMaintOrderPage(1); }} className="bg-transparent text-white focus:outline-none text-xs" />
                   <span className="text-slate-500">-</span>
-                  <input type="date" defaultValue="2026-11-30" className="bg-transparent text-white focus:outline-none text-xs" />
+                  <input type="date" value={maintOrderEndDate} onChange={(e) => { setMaintOrderEndDate(e.target.value); setMaintOrderPage(1); }} className="bg-transparent text-white focus:outline-none text-xs" />
                 </div>
-                <select className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white">
-                  <option>待派单</option>
-                  <option>处理中</option>
-                  <option>已完成</option>
+                <select value={maintOrderQueryStatus} onChange={(e) => { setMaintOrderQueryStatus(e.target.value); setMaintOrderPage(1); }} className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white">
+                  {MAINTENANCE_WORK_ORDER_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                 </select>
-                <input type="text" placeholder="提单人/工单号" className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500" />
-                <button onClick={() => triggerToast('已重置查询条件')} className="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold cursor-pointer">重置</button>
+                <input type="text" value={maintOrderQueryText} onChange={(e) => { setMaintOrderQueryText(e.target.value); setMaintOrderPage(1); }} placeholder="提单人/工单号" className="px-3 py-1.5 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500" />
+                <button onClick={() => { setMaintOrderQueryText(''); setMaintOrderQueryStatus('全部'); setMaintOrderStartDate('2026-10-01'); setMaintOrderEndDate('2026-11-30'); setMaintOrderPage(1); triggerToast('已重置查询条件'); }} className="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold cursor-pointer">重置</button>
+                <span className="text-slate-400">待派单 <span className="text-purple-300 font-bold">{maintenanceWorkOrderSummary.pending}</span> · 处理中 <span className="text-blue-300 font-bold">{maintenanceWorkOrderSummary.inProgress}</span></span>
               </div>
             </div>
 
@@ -3401,7 +3328,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {maintenanceWorkOrderList.slice((maintOrderPage - 1) * 10, maintOrderPage * 10).map((item, index) => (
+                    {filteredMaintenanceWorkOrderList.slice((maintOrderPage - 1) * 10, maintOrderPage * 10).map((item, index) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{(maintOrderPage - 1) * 10 + index + 1}</td>
                         <td className="px-4 py-3.5 font-bold text-cyan-300">{item.code}</td>
@@ -3436,7 +3363,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 </table>
               </div>
               <div className="p-4 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between text-xs font-mono text-slate-400">
-                <div className="flex items-center gap-2"><span>总共</span><span className="text-cyan-300 font-bold">{maintenanceWorkOrderList.length}</span><span>条</span></div>
+                <div className="flex items-center gap-2"><span>总共</span><span className="text-cyan-300 font-bold">{filteredMaintenanceWorkOrderList.length}</span><span>条</span></div>
                 <div className="flex items-center gap-1.5">
                   <button 
                     disabled={maintOrderPage <= 1}
@@ -3445,7 +3372,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   >
                     上一页
                   </button>
-                  {Array.from({ length: Math.ceil(maintenanceWorkOrderList.length / 10) }, (_, i) => i + 1).map(p => (
+                  {Array.from({ length: Math.ceil(filteredMaintenanceWorkOrderList.length / 10) }, (_, i) => i + 1).map(p => (
                     <button
                       key={p}
                       onClick={() => setMaintOrderPage(p)}
@@ -3459,8 +3386,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </button>
                   ))}
                   <button 
-                    disabled={maintOrderPage >= Math.ceil(maintenanceWorkOrderList.length / 10)}
-                    onClick={() => setMaintOrderPage(p => Math.min(Math.ceil(maintenanceWorkOrderList.length / 10), p + 1))}
+                    disabled={maintOrderPage >= Math.ceil(filteredMaintenanceWorkOrderList.length / 10)}
+                    onClick={() => setMaintOrderPage(p => Math.min(Math.ceil(filteredMaintenanceWorkOrderList.length / 10), p + 1))}
                     className="px-3 py-1 rounded bg-[#081b42] border border-[#133063] text-slate-300 hover:bg-[#0c285e] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     下一页
@@ -3561,10 +3488,10 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="flex items-center gap-6">
                 <h3 className="text-sm font-bold text-cyan-300 tracking-wider">工单配置</h3>
                 <div className="flex items-center gap-2 bg-[#06122d] border border-[#133063] rounded-xl p-1 text-xs font-sans">
-                  {['维修工单', '巡检工单', '告警工单'].map((tab) => (
+                  {WORK_ORDER_CONFIG_TABS.map((tab) => (
                     <button
                       key={tab}
-                      onClick={() => setConfigTab(tab as any)}
+                      onClick={() => { setConfigTab(tab); setConfigPage(1); }}
                       className={`px-4 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                         configTab === tab
                           ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-[0_0_10px_rgba(6,182,212,0.5)]'
@@ -3592,7 +3519,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 <input 
                   type="text" 
                   value={configQueryType}
-                  onChange={(e) => setConfigQueryType(e.target.value)}
+                  onChange={(e) => { setConfigQueryType(e.target.value); setConfigPage(1); }}
                   placeholder="报修类型" 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 w-48 text-xs" 
                 />
@@ -3619,6 +3546,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   <Plus className="w-4 h-4" />
                   <span>新增</span>
                 </button>
+                <span className="text-slate-400">规则总数 <span className="text-cyan-300 font-bold">{configSummary.total}</span> · 自动派单 <span className="text-cyan-300 font-bold">{configSummary.autoDispatch}</span> · 手动派单 <span className="text-amber-300 font-bold">{configSummary.manualDispatch}</span></span>
               </div>
             </div>
 
@@ -3638,7 +3566,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {configList.slice((configPage - 1) * 10, configPage * 10).map((item, index) => (
+                    {filteredConfigList.slice((configPage - 1) * 10, configPage * 10).map((item, index) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{(configPage - 1) * 10 + index + 1}</td>
                         <td className="px-4 py-3.5 font-sans font-bold text-cyan-300">{item.repairType}</td>
@@ -3687,7 +3615,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               <div className="p-4 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between text-xs font-mono text-slate-400">
                 <div className="flex items-center gap-2">
                   <span>总共</span>
-                  <span className="text-cyan-300 font-bold">{configList.length}</span>
+                  <span className="text-cyan-300 font-bold">{filteredConfigList.length}</span>
                   <span>条</span>
                 </div>
 
@@ -3699,7 +3627,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   >
                     上一页
                   </button>
-                  {Array.from({ length: Math.ceil(configList.length / 10) }, (_, i) => i + 1).map(p => (
+                  {Array.from({ length: Math.ceil(filteredConfigList.length / 10) }, (_, i) => i + 1).map(p => (
                     <button
                       key={p}
                       onClick={() => setConfigPage(p)}
@@ -3713,8 +3641,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     </button>
                   ))}
                   <button 
-                    disabled={configPage >= Math.ceil(configList.length / 10)}
-                    onClick={() => setConfigPage(p => Math.min(Math.ceil(configList.length / 10), p + 1))}
+                    disabled={configPage >= Math.ceil(filteredConfigList.length / 10)}
+                    onClick={() => setConfigPage(p => Math.min(Math.ceil(filteredConfigList.length / 10), p + 1))}
                     className="px-3 py-1 rounded bg-[#081b42] border border-[#133063] text-slate-300 hover:bg-[#0c285e] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     下一页
@@ -3812,7 +3740,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                           transferTime: formTransferTime,
                           updateTime: '2026-11-06 18:00'
                         };
-                        setConfigList([newCfg, ...configList]);
+                        setConfigList((prev) => [newCfg, ...prev]);
                         setIsAddCfgModalOpen(false);
                         triggerToast('成功新增工单派发配置规则');
                       }} 

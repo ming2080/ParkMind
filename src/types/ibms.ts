@@ -324,6 +324,69 @@ export interface RepairWorkOrderSummary {
   completed: number; // 已闭环完成数
 }
 
+// 巡检工单列表项（工单管理-巡检工单页表格行）
+export interface InspectionWorkOrderListItem {
+  id: string;
+  name?: string;      // 工单名称（个别演示数据带此字段）
+  code: string;       // 工单号
+  type: string;       // 工单类型：巡检工单_设备类型
+  reporter: string;   // 提单人
+  company: string;    // 所属公司
+  reportTime: string; // 提单时间 YYYY-MM-DD HH:mm:ss
+  assignee: string;   // 接单人（未派单为 --）
+  status: '待派单' | '处理中' | '已完成' | '挂单'; // 工单状态
+}
+
+// 维保工单列表项（工单管理-维保工单页表格行）
+export interface MaintenanceWorkOrderListItem {
+  id: string;
+  code: string;       // 工单号
+  type: string;       // 工单类型：维保工单_设备类型
+  reporter: string;   // 提单人
+  company: string;    // 所属公司
+  reportTime: string; // 提单时间 YYYY-MM-DD HH:mm:ss
+  assignee: string;   // 接单人（未派单为 --）
+  status: '待派单' | '处理中' | '已完成' | '挂单'; // 工单状态
+}
+
+// 巡检 / 维保工单查询条件
+export interface OpsWorkOrderQuery {
+  keyword: string;   // 提单人 / 工单号关键字（为空不过滤）
+  status: string;    // 工单状态（全部不过滤）
+  startDate: string; // 提单日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 提单日期上限 YYYY-MM-DD（为空不过滤）
+}
+
+// 巡检 / 维保工单统计
+export interface OpsWorkOrderSummary {
+  total: number;      // 任务总数
+  pending: number;    // 待派单数
+  inProgress: number; // 处理中数
+  completed: number;  // 任务完成总数
+}
+
+// 工单配置页签
+export type WorkOrderConfigTab = '维修工单' | '巡检工单' | '告警工单';
+
+// 工单派单配置列表项（工单管理-工单配置页表格行）
+export interface WorkOrderConfigItem {
+  id: string;
+  name?: string;         // 规则名称（个别演示数据带此字段）
+  repairType: string;    // 报修类型 / 设备大类
+  dispatchType: string;  // 派单类型：自动 / 手动
+  assignee: string;      // 接单人
+  timeLimit: string;     // 处理时限
+  transferTime: string;  // 转单时间（手动派单为 --）
+  updateTime: string;    // 更新时间 YYYY-MM-DD HH:mm
+}
+
+// 工单派单配置统计
+export interface WorkOrderConfigSummary {
+  total: number;          // 规则总数
+  autoDispatch: number;   // 自动派单规则数
+  manualDispatch: number; // 手动派单规则数
+}
+
 // 维保记录列表项（设备维保-维保记录页表格行）
 export interface MaintenanceRecordListItem {
   id: string;
