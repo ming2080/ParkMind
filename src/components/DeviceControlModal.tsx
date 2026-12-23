@@ -13,7 +13,24 @@ import {
   ShieldCheck,
   RotateCw
 } from 'lucide-react';
-import { DeviceItem, ControlModeType } from '../types/ibms';
+import { DeviceItem, ControlModeType, DeviceTelemetryReading } from '../types/ibms';
+import {
+  DEVICE_CONTROL_CONFIG,
+  buildDeviceControlLog,
+  createDeviceControlDraft,
+  summarizeDeviceControlChanges,
+} from '../data/deviceControl';
+import { listDeviceTelemetryReadings } from '../data/deviceTelemetry';
+
+// 遥测卡片图标与色调（按字段 id 映射，字段表见 data/deviceTelemetry）
+const TELEMETRY_ICONS: Record<DeviceTelemetryReading['id'], { icon: typeof Thermometer; className: string }> = {
+  temp: { icon: Thermometer, className: 'text-blue-400' },
+  pressure: { icon: Gauge, className: 'text-cyan-400' },
+  frequency: { icon: RotateCw, className: 'text-amber-400' },
+  power: { icon: Zap, className: 'text-yellow-400' },
+  currentFloor: { icon: Gauge, className: 'text-indigo-400' },
+  runHours: { icon: Clock, className: 'text-emerald-400' },
+};
 
 interface DeviceControlModalProps {
   device: DeviceItem | null;
@@ -30,11 +47,15 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
 }) => {
   if (!device) return null;
 
-  const [isSwitchOn, setIsSwitchOn] = useState<boolean>(device.telemetry.switchOn ?? (device.status === '运行'));
-  const [targetTemp, setTargetTemp] = useState<number>(device.telemetry.targetTemp ?? 24.0);
-  const [valveOpening, setValveOpening] = useState<number>(device.telemetry.valveOpening ?? 50);
-  const [brightness, setBrightness] = useState<number>(device.telemetry.brightness ?? 80);
-  const [controlMode, setControlMode] = useState<ControlModeType>(device.controlMode);
+  const initialDraft = createDeviceControlDraft(device);
+  const [isSwitchOn, setIsSwitchOn] = useState<boolean>(initialDraft.switchOn);
+  const [targetTemp, setTargetTemp] = useState<number>(initialDraft.targetTemp);
+  const [valveOpening, setValveOpening] = useState<number>(initialDraft.valveOpening);
+  const [brightness, setBrightness] = useState<number>(initialDraft.brightness);
+  const [controlMode, setControlMode] = useState<ControlModeType>(initialDraft.controlMode);
+  const draft = { switchOn: isSwitchOn, controlMode, targetTemp, valveOpening, brightness };
+  const changeSummary = summarizeDeviceControlChanges(device, draft);
+  const telemetryReadings = listDeviceTelemetryReadings(device);
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [successMsg, setSuccessMsg] = useState<string>('');
 
@@ -57,14 +78,14 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
         }
       };
 
-      const logMsg = `远程下发控制指令: 启停状态[${isSwitchOn ? '开启' : '关闭'}], 控制模式[${controlMode}], 设定值生效`;
+      const logMsg = buildDeviceControlLog(draft, changeSummary);
       onUpdateDevice(updated, logMsg);
       setIsApplying(false);
-      setSuccessMsg('指令已成功下发至现场PLC网关，点位状态已同步！');
+      setSuccessMsg(DEVICE_CONTROL_CONFIG.successMessage);
       setTimeout(() => {
         setSuccessMsg('');
-      }, 2500);
-    }, 600);
+      }, DEVICE_CONTROL_CONFIG.successHoldMs);
+    }, DEVICE_CONTROL_CONFIG.applyDelayMs);
   };
 
   return (
@@ -112,7 +133,7 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
             <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-red-400 animate-pulse" />
-                <span>该设备当前存在活动告警事件，请谨慎执行强制启停操作！</span>
+                <span>{DEVICE_CONTROL_CONFIG.alarmWarning}</span>
               </div>
               <button
                 onClick={() => onCreateWorkOrderFromDevice(device)}
@@ -129,77 +150,20 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
               实时点位遥测参数 (TELEMETRY)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {device.telemetry.temp !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <Thermometer className="w-3.5 h-3.5 text-blue-400" />
-                    <span>实测温度</span>
+              {telemetryReadings.map((reading) => {
+                const { icon: Icon, className } = TELEMETRY_ICONS[reading.id];
+                return (
+                  <div key={reading.id} className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <div className="flex items-center gap-1.5 text-slate-400 text-xs">
+                      <Icon className={`w-3.5 h-3.5 ${className}`} />
+                      <span>{reading.label}</span>
+                    </div>
+                    <div className="text-lg font-bold text-white font-mono mt-1">
+                      {reading.valueText} <span className="text-xs font-normal text-slate-400">{reading.unit}</span>
+                    </div>
                   </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.temp.toFixed(1)} <span className="text-xs font-normal text-slate-400">℃</span>
-                  </div>
-                </div>
-              )}
-
-              {device.telemetry.pressure !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <Gauge className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>管网压力</span>
-                  </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.pressure.toFixed(2)} <span className="text-xs font-normal text-slate-400">MPa</span>
-                  </div>
-                </div>
-              )}
-
-              {device.telemetry.frequency !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <RotateCw className="w-3.5 h-3.5 text-amber-400" />
-                    <span>运行频率</span>
-                  </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.frequency.toFixed(1)} <span className="text-xs font-normal text-slate-400">Hz</span>
-                  </div>
-                </div>
-              )}
-
-              {device.telemetry.power !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <Zap className="w-3.5 h-3.5 text-yellow-400" />
-                    <span>瞬时功率</span>
-                  </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.power.toFixed(1)} <span className="text-xs font-normal text-slate-400">kW</span>
-                  </div>
-                </div>
-              )}
-
-              {device.telemetry.currentFloor !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <Gauge className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>当前轿厢层</span>
-                  </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.currentFloor} <span className="text-xs font-normal text-slate-400">F</span>
-                  </div>
-                </div>
-              )}
-
-              {device.telemetry.runHours !== undefined && (
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                    <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>累计运行</span>
-                  </div>
-                  <div className="text-lg font-bold text-white font-mono mt-1">
-                    {device.telemetry.runHours} <span className="text-xs font-normal text-slate-400">h</span>
-                  </div>
-                </div>
-              )}
+                );
+              })}
             </div>
           </div>
 
@@ -211,7 +175,7 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
                 <span>远程自控操作指令 (REMOTE CONTROL)</span>
               </span>
               <span className="text-[11px] text-slate-400 font-normal">
-                权限: 工程师及以上已授权
+                {DEVICE_CONTROL_CONFIG.permissionLabel}
               </span>
             </div>
 
@@ -245,7 +209,7 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
                 自控模式切换
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {(['自动', '手动', '远程锁定'] as ControlModeType[]).map((mode) => (
+                {DEVICE_CONTROL_CONFIG.controlModes.map((mode) => (
                   <button
                     key={mode}
                     onClick={() => setControlMode(mode)}
@@ -270,17 +234,17 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
                 </div>
                 <input
                   type="range"
-                  min="18.0"
-                  max="28.0"
-                  step="0.5"
+                  min={DEVICE_CONTROL_CONFIG.targetTempRange.min}
+                  max={DEVICE_CONTROL_CONFIG.targetTempRange.max}
+                  step={DEVICE_CONTROL_CONFIG.targetTempRange.step}
                   value={targetTemp}
                   onChange={(e) => setTargetTemp(parseFloat(e.target.value))}
                   className="w-full accent-blue-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
                 />
                 <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                  <span>18.0℃</span>
-                  <span>24.0℃ (推荐舒适区间)</span>
-                  <span>28.0℃</span>
+                  <span>{DEVICE_CONTROL_CONFIG.targetTempRange.min.toFixed(1)}℃</span>
+                  <span>{DEVICE_CONTROL_CONFIG.targetTempRange.recommendedValue?.toFixed(1)}℃ ({DEVICE_CONTROL_CONFIG.targetTempRange.recommendedLabel})</span>
+                  <span>{DEVICE_CONTROL_CONFIG.targetTempRange.max.toFixed(1)}℃</span>
                 </div>
               </div>
             )}
@@ -294,9 +258,9 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
                 </div>
                 <input
                   type="range"
-                  min="0"
-                  max="100"
-                  step="5"
+                  min={DEVICE_CONTROL_CONFIG.valveOpeningRange.min}
+                  max={DEVICE_CONTROL_CONFIG.valveOpeningRange.max}
+                  step={DEVICE_CONTROL_CONFIG.valveOpeningRange.step}
                   value={valveOpening}
                   onChange={(e) => setValveOpening(parseInt(e.target.value))}
                   className="w-full accent-cyan-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
@@ -313,14 +277,29 @@ export const DeviceControlModal: React.FC<DeviceControlModalProps> = ({
                 </div>
                 <input
                   type="range"
-                  min="0"
-                  max="100"
-                  step="5"
+                  min={DEVICE_CONTROL_CONFIG.brightnessRange.min}
+                  max={DEVICE_CONTROL_CONFIG.brightnessRange.max}
+                  step={DEVICE_CONTROL_CONFIG.brightnessRange.step}
                   value={brightness}
                   onChange={(e) => setBrightness(parseInt(e.target.value))}
                   className="w-full accent-amber-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
                 />
               </div>
+            )}
+          </div>
+
+          {/* Pending changes summary */}
+          <div className={`p-3 rounded-xl border text-xs ${
+            changeSummary.count > 0
+              ? 'bg-blue-500/10 border-blue-500/30 text-blue-200'
+              : 'bg-slate-800/50 border-slate-700/60 text-slate-400'
+          }`}>
+            {changeSummary.count > 0 ? (
+              <span>
+                {DEVICE_CONTROL_CONFIG.pendingChangeLabel} {changeSummary.count} 项：{changeSummary.items.join('；')}
+              </span>
+            ) : (
+              <span>{DEVICE_CONTROL_CONFIG.noChangeLabel}</span>
             )}
           </div>
 

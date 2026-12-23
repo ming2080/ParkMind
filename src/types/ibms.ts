@@ -1103,3 +1103,59 @@ export interface SpaceLease {
   totalArea: number;
   leasedArea: number;
 }
+
+// 设备远程控制滑杆范围（目标温度 / 阀门开度 / 调光亮度共用）
+export interface DeviceControlRange {
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number; // 设备未上报该点位时的兜底设定值
+  recommendedValue?: number; // 推荐值（滑杆下方标注）
+  recommendedLabel?: string;
+}
+
+// 设备控制弹窗配置（模式选项、设定范围、文案与下发时序）
+export interface DeviceControlConfig {
+  controlModes: ControlModeType[];
+  targetTempRange: DeviceControlRange;
+  valveOpeningRange: DeviceControlRange;
+  brightnessRange: DeviceControlRange;
+  applyDelayMs: number;   // 模拟指令下发耗时
+  successHoldMs: number;  // 成功提示停留时长
+  permissionLabel: string;
+  alarmWarning: string;
+  successMessage: string;
+  noChangeLabel: string;
+  pendingChangeLabel: string;
+}
+
+// 设备控制草稿（弹窗内待下发的设定，与设备当前值比对推导变更）
+export interface DeviceControlDraft {
+  switchOn: boolean;
+  controlMode: ControlModeType;
+  targetTemp: number;
+  valveOpening: number;
+  brightness: number;
+}
+
+// 待下发变更汇总（由草稿与设备当前值逐项比对推导，不再写死）
+export interface DeviceControlChangeSummary {
+  count: number;
+  items: string[]; // 逐项变更描述，如「目标温度 24.0℃ → 26.0℃」
+}
+
+// 设备遥测字段定义（弹窗遥测卡片由字段表驱动渲染）
+export interface DeviceTelemetryField {
+  id: 'temp' | 'pressure' | 'frequency' | 'power' | 'currentFloor' | 'runHours';
+  label: string;
+  unit: string;
+  decimals: number; // 显示小数位
+}
+
+// 设备遥测读数（字段定义与设备遥测值合并后的展示行）
+export interface DeviceTelemetryReading {
+  id: DeviceTelemetryField['id'];
+  label: string;
+  unit: string;
+  valueText: string;
+}
