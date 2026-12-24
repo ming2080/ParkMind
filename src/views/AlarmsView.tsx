@@ -89,6 +89,16 @@ import {
   filterOfflineAlarms,
   summarizeOfflineAlarms,
 } from '../data/offlineAlarms';
+import {
+  INITIAL_ABNORMAL_ALARMS,
+  filterAbnormalAlarms,
+  summarizeAbnormalAlarms,
+} from '../data/abnormalAlarms';
+import {
+  INITIAL_ENERGY_ALARMS,
+  filterEnergyAlarms,
+  summarizeEnergyAlarms,
+} from '../data/energyAlarms';
 import asianMaleImg from '../assets/images/asian_male_portrait_1794054874770.jpg';
 import asianFemaleImg from '../assets/images/asian_female_portrait_1794054893192.jpg';
 import asianGlassesImg from '../assets/images/asian_man_glasses_1794054909500.jpg';
@@ -450,62 +460,52 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
   );
 
   // Abnormality Alarms (25 items)
-  const [abnormalAlarms, setAbnormalAlarms] = useState([
-    { id: 'abn-1', code: 'ABN-20261106-001', type: '异常告警', deviceName: '2#冷冻水循环泵', location: 'B2冷站机房', paramItem: '电机轴承振动', measuredDeviation: '7.8 mm/s (上限 4.5 mm/s)', healthScore: '62% (轴承磨损异响)', triggerTime: '2026-11-06 15:45', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'abn-2', code: 'ABN-20261106-002', type: '异常告警', deviceName: '1#变压器绕组测温仪', location: '10kV变电所', paramItem: 'A相绕组温度', measuredDeviation: '108°C (警戒 90°C)', healthScore: '70% (负荷偏高超温)', triggerTime: '2026-11-06 12:00', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'abn-3', code: 'ABN-20261105-003', type: '异常告警', deviceName: 'T1-4F送风机', location: 'T1-4F空调机房', paramItem: '风机皮带张力/转速', measuredDeviation: '转速衰减 18% (打滑)', healthScore: '68% (皮带松弛需紧固)', triggerTime: '2026-11-05 16:10', status: '未处理', snapshot: asianMaleImg },
-    { id: 'abn-4', code: 'ABN-20261105-004', type: '异常告警', deviceName: '二次供水加压泵', location: 'B1生活水泵房', paramItem: '泵体工作三相电流', measuredDeviation: '三相电流不平衡度 14%', healthScore: '75% (叶片轻微缠绕)', triggerTime: '2026-11-05 10:45', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'abn-5', code: 'ABN-20261104-005', type: '异常告警', deviceName: 'B1高压电容补偿柜', location: '高压配电室', paramItem: '电容器运行温度/电容', measuredDeviation: '电容衰减 22% (谐波大)', healthScore: '65% (需更换电容单元)', triggerTime: '2026-11-04 14:30', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'abn-6', code: 'ABN-20261104-006', type: '异常告警', deviceName: '1#客梯曳引机', location: 'T2大楼顶层机房', paramItem: '曳引轮减速箱油温', measuredDeviation: '油温 78°C (正常 <60°C)', healthScore: '58% (润滑油老化劣质)', triggerTime: '2026-11-04 09:15', status: '未处理', snapshot: asianMaleImg },
-    { id: 'abn-7', code: 'ABN-20261103-007', type: '异常告警', deviceName: '屋顶冷却塔风机01', location: 'T3屋顶', paramItem: '风机叶片动平衡', measuredDeviation: '振动超标 6.2 mm/s', healthScore: '72% (叶片积垢配重偏)', triggerTime: '2026-11-03 16:40', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'abn-8', code: 'ABN-20261103-008', type: '异常告警', deviceName: '柴油发电机组蓄电池', location: '柴油发电机房', paramItem: '启动电池内阻', measuredDeviation: '内阻升高 35% (充不进)', healthScore: '52% (电池寿命濒临极限)', triggerTime: '2026-11-03 10:50', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'abn-9', code: 'ABN-20261102-009', type: '异常告警', deviceName: '弱电机房UPS后备电源', location: 'T1-3F弱电中心', paramItem: '浮充电压/单体温升', measuredDeviation: '3#单体电压偏低 11.2V', healthScore: '60% (单体电池损坏)', triggerTime: '2026-11-02 15:10', status: '未处理', snapshot: asianMaleImg },
-    { id: 'abn-10', code: 'ABN-20261101-010', type: '异常告警', deviceName: '中央空调电子膨胀阀', location: 'B1空调主机', paramItem: '阀门开度反馈偏差', measuredDeviation: '开度反馈漂移 15%', healthScore: '78% (步进电机老化)', triggerTime: '2026-11-01 11:20', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'abn-11', code: 'ABN-20261031-011', type: '异常告警', deviceName: '3#排烟风机轴承箱', location: 'T2-B2排烟机房', paramItem: '轴承运行温度', measuredDeviation: '油温 85°C (正常 <65°C)', healthScore: '61% (缺失润滑干磨)', triggerTime: '2026-10-31 16:30', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'abn-12', code: 'ABN-20261031-012', type: '异常告警', deviceName: '高压开关柜铜排母线', location: '10kV变电所3#柜', paramItem: '红外接头温升差', measuredDeviation: '温差 32°C (接触电阻大)', healthScore: '66% (螺栓松动氧化)', triggerTime: '2026-10-31 10:15', status: '已处理', snapshot: asianMaleImg },
-    { id: 'abn-13', code: 'ABN-20261030-013', type: '异常告警', deviceName: '生活加压泵2#水泵', location: 'B1给水泵房', paramItem: '机械密封泄漏率', measuredDeviation: '泄漏滴答 40滴/min', healthScore: '55% (机封动静环磨损)', triggerTime: '2026-10-30 17:10', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'abn-14', code: 'ABN-20261030-014', type: '异常告警', deviceName: '2#冷水机组蒸发器', location: 'B2冷站', paramItem: '蒸发器端温差', measuredDeviation: '端温差 4.2°C (正常 <1.5°C)', healthScore: '64% (铜管结垢需清洗)', triggerTime: '2026-10-30 08:35', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'abn-15', code: 'ABN-20261029-015', type: '异常告警', deviceName: 'T1-屋顶空调冷却塔', location: 'T1-屋顶平台', paramItem: '减速箱齿轮噪声震动', measuredDeviation: '噪声 88dB (超标 15dB)', healthScore: '59% (齿轮崩齿磨损)', triggerTime: '2026-10-29 18:45', status: '已处理', snapshot: asianMaleImg },
-    { id: 'abn-16', code: 'ABN-20261029-016', type: '异常告警', deviceName: '变频二次供水泵3#泵', location: 'T3-B1水泵房', paramItem: '逆变模块散热片温度', measuredDeviation: '散热片 92°C (风扇停转)', healthScore: '50% (散热风扇堵转)', triggerTime: '2026-10-29 09:10', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'abn-17', code: 'ABN-20261028-017', type: '异常告警', deviceName: '柴油发电机曲轴箱', location: '柴发机房', paramItem: '机油压力与黏度', measuredDeviation: '油压 0.18MPa (偏低)', healthScore: '63% (机油稀释或泵磨损)', triggerTime: '2026-10-28 16:00', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'abn-18', code: 'ABN-20261028-018', type: '异常告警', deviceName: '消防喷淋增压稳压泵', location: 'T2-屋顶消防间', paramItem: '稳压泵启动频率', measuredDeviation: '启动 12次/h (正常 <3次)', healthScore: '67% (稳压罐气囊微漏)', triggerTime: '2026-10-28 10:25', status: '已处理', snapshot: asianMaleImg },
-    { id: 'abn-19', code: 'ABN-20261027-019', type: '异常告警', deviceName: 'DALI智能控制网关', location: 'T1-5F强电井', paramItem: '总线通讯误码率', measuredDeviation: '误码率 5.8% (信号衰减)', healthScore: '74% (屏蔽接地不良)', triggerTime: '2026-10-27 15:05', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'abn-20', code: 'ABN-20261027-020', type: '异常告警', deviceName: '污水提升泵1#泵', location: 'B2污泥坑', paramItem: '电机绝缘电阻', measuredDeviation: '绝缘电阻 1.2MΩ (正常 >5MΩ)', healthScore: '53% (电机绕组受潮)', triggerTime: '2026-10-27 10:40', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'abn-21', code: 'ABN-20261026-021', type: '异常告警', deviceName: 'T3-1F排风机机组', location: 'T3-1F风机房', paramItem: '风机叶轮静平衡', measuredDeviation: '偏心震动 8.2 mm/s', healthScore: '60% (叶片油污结垢)', triggerTime: '2026-10-26 17:50', status: '已处理', snapshot: asianMaleImg },
-    { id: 'abn-22', code: 'ABN-20261026-022', type: '异常告警', deviceName: '纯水设备高压柱塞泵', location: '实验室水站', paramItem: '柱塞密封漏水量', measuredDeviation: '渗漏增加 25%', healthScore: '69% (密封圈老化)', triggerTime: '2026-10-26 11:15', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'abn-23', code: 'ABN-20261025-023', type: '异常告警', deviceName: '冷凝水循环泵1#泵', location: 'B1空调机房', paramItem: '联轴器对中偏差', measuredDeviation: '径向跳动 0.25mm', healthScore: '65% (橡胶垫胶圈磨损)', triggerTime: '2026-10-25 16:40', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'abn-24', code: 'ABN-20261025-024', type: '异常告警', deviceName: '地库扶梯无感调速器', location: 'B1-B2自动扶梯', paramItem: '变频器散热风扇转速', measuredDeviation: '转速降低 40%', healthScore: '56% (轴承含尘老化)', triggerTime: '2026-10-25 09:30', status: '未处理', snapshot: asianMaleImg },
-    { id: 'abn-25', code: 'ABN-20261024-025', type: '异常告警', deviceName: '锅炉补水脱盐软化器', location: 'B2锅炉房', paramItem: '出水硬度指标', measuredDeviation: '硬度 0.08mmol/L (超标)', healthScore: '71% (树脂失效需再生)', triggerTime: '2026-10-24 14:15', status: '已处理', snapshot: asianGlassesImg },
-  ]);
+  const [abnormalAlarms, setAbnormalAlarms] = useState(INITIAL_ABNORMAL_ALARMS);
+
+  // 异常告警查询条件（默认覆盖全部记录的触发日期范围）
+  const [abnormalQueryStartDate, setAbnormalQueryStartDate] = useState('2026-10-24');
+  const [abnormalQueryEndDate, setAbnormalQueryEndDate] = useState('2026-11-06');
+  const [abnormalQueryKeyword, setAbnormalQueryKeyword] = useState('');
+  const [abnormalQueryStatus, setAbnormalQueryStatus] = useState<'全部' | '未处理' | '已处理'>('全部');
+
+  // 异常告警统计与过滤后的列表
+  const abnormalSummary = useMemo(
+    () => summarizeAbnormalAlarms(abnormalAlarms),
+    [abnormalAlarms],
+  );
+  const filteredAbnormalAlarms = useMemo(
+    () => filterAbnormalAlarms(abnormalAlarms, {
+      startDate: abnormalQueryStartDate,
+      endDate: abnormalQueryEndDate,
+      keyword: abnormalQueryKeyword,
+      status: abnormalQueryStatus,
+    }),
+    [abnormalAlarms, abnormalQueryStartDate, abnormalQueryEndDate, abnormalQueryKeyword, abnormalQueryStatus],
+  );
 
   // Energy Over-Consumption Alarms (25 items)
-  const [energyAlarms, setEnergyAlarms] = useState([
-    { id: 'eng-1', code: 'ENG-20261106-001', type: '能耗超标告警', area: 'T1地下车库B1层', deviceName: 'B1照明回路智能电表', indicator: '电量 / 功率', realTimeEnergy: '185.5 kWh/h', threshold: '120.0 kWh/h', deviationPercent: '+54.6% (用电高峰跃升)', triggerTime: '2026-11-06 16:30', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'eng-2', code: 'ENG-20261106-002', type: '能耗超标告警', area: 'T2大楼3F核心机房', deviceName: '精密空调1#电量计量仪', indicator: '用电功率/负荷', realTimeEnergy: '320.0 kWh/h', threshold: '240.0 kWh/h', deviationPercent: '+33.3% (空调超额能耗)', triggerTime: '2026-11-06 14:15', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'eng-3', code: 'ENG-20261105-003', type: '能耗超标告警', area: 'B2冷机房冷水机组', deviceName: '1#冷水主机电力变送器', indicator: '三相总耗电量', realTimeEnergy: '580.2 kWh/h', threshold: '450.0 kWh/h', deviationPercent: '+28.9% (低能效运行)', triggerTime: '2026-11-05 17:00', status: '未处理', snapshot: asianMaleImg },
-    { id: 'eng-4', code: 'ENG-20261105-004', type: '能耗超标告警', area: 'T3-1F员工食堂厨房', deviceName: '厨房燃气计量表02', indicator: '天然气流量', realTimeEnergy: '48.5 m³/h', threshold: '30.0 m³/h', deviationPercent: '+61.7% (燃气流量异跳)', triggerTime: '2026-11-05 11:40', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'eng-5', code: 'ENG-20261104-005', type: '能耗超标告警', area: '园区景观水系与喷泉', deviceName: '景观补水管道水表01', indicator: '自来水用水量', realTimeEnergy: '15.2 m³/h', threshold: '8.0 m³/h', deviationPercent: '+90.0% (潜水泵泄漏风险)', triggerTime: '2026-11-04 15:20', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'eng-6', code: 'ENG-20261104-006', type: '能耗超标告警', area: 'T1-4F办公区公共照明', deviceName: '4F照明支路电能表', indicator: '照明用电功率', realTimeEnergy: '95.4 kWh/h', threshold: '65.0 kWh/h', deviationPercent: '+46.8% (下班后未熄灯)', triggerTime: '2026-11-04 20:10', status: '未处理', snapshot: asianMaleImg },
-    { id: 'eng-7', code: 'ENG-20261103-007', type: '能耗超标告警', area: 'T2-5F数据中心', deviceName: 'UPS后备电源输入计量', indicator: '视在功率/功因', realTimeEnergy: '210.0 kVA', threshold: '160.0 kVA', deviationPercent: '+31.25% (功因漂移过大)', triggerTime: '2026-11-03 16:05', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'eng-8', code: 'ENG-20261103-008', type: '能耗超标告警', area: 'B1生活加压泵房', deviceName: '2#水泵变频器电能表', indicator: '泵组用电量', realTimeEnergy: '142.0 kWh/h', threshold: '100.0 kWh/h', deviationPercent: '+42.0% (管网回水阀阻力大)', triggerTime: '2026-11-03 09:30', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'eng-9', code: 'ENG-20261102-009', type: '能耗超标告警', area: '园区室外路灯系统', deviceName: '太阳能/市电互补控制器', indicator: '市电补充耗电', realTimeEnergy: '88.0 kWh/h', threshold: '40.0 kWh/h', deviationPercent: '+120.0% (光伏电池阴雨欠压)', triggerTime: '2026-11-02 19:40', status: '未处理', snapshot: asianMaleImg },
-    { id: 'eng-10', code: 'ENG-20261101-010', type: '能耗超标告警', area: '锅炉房蒸汽管线', deviceName: '高温蒸汽流量计', indicator: '蒸汽耗量', realTimeEnergy: '3.2 t/h', threshold: '2.2 t/h', deviationPercent: '+45.5% (疏水阀泄漏)', triggerTime: '2026-11-01 10:50', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'eng-11', code: 'ENG-20261031-011', type: '能耗超标告警', area: 'T3-3F芯片洁净车间', deviceName: '洁净空调机组总电表', indicator: '用电功率', realTimeEnergy: '410.0 kWh/h', threshold: '300.0 kWh/h', deviationPercent: '+36.6% (新风除湿高负荷)', triggerTime: '2026-10-31 16:55', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'eng-12', code: 'ENG-20261031-012', type: '能耗超标告警', area: 'B2地下车库智能充电桩区', deviceName: '直流快充桩分配电柜', indicator: '快充用电功率', realTimeEnergy: '520.0 kWh/h', threshold: '400.0 kWh/h', deviationPercent: '+30.0% (多车并发快充)', triggerTime: '2026-10-31 11:20', status: '已处理', snapshot: asianMaleImg },
-    { id: 'eng-13', code: 'ENG-20261030-013', type: '能耗超标告警', area: 'T1-2F多功能宴会前厅', deviceName: '中央空调末端VRV电表', indicator: '冷量耗电比', realTimeEnergy: '135.0 kWh/h', threshold: '85.0 kWh/h', deviationPercent: '+58.8% (门窗开启冷气外泄)', triggerTime: '2026-10-30 17:40', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'eng-14', code: 'ENG-20261030-014', type: '能耗超标告警', area: '园区景观地下湖循环泵', deviceName: '循环潜水泵智能计量', indicator: '用电总功', realTimeEnergy: '75.0 kWh/h', threshold: '45.0 kWh/h', deviationPercent: '+66.7% (滤网过脏抗阻增大)', triggerTime: '2026-10-30 09:05', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'eng-15', code: 'ENG-20261029-015', type: '能耗超标告警', area: 'T2大楼全楼客梯组', deviceName: '电梯动力总配电表', indicator: '垂直交通耗电', realTimeEnergy: '280.0 kWh/h', threshold: '200.0 kWh/h', deviationPercent: '+40.0% (上下班客流爆发)', triggerTime: '2026-10-29 18:15', status: '已处理', snapshot: asianMaleImg },
-    { id: 'eng-16', code: 'ENG-20261029-016', type: '能耗超标告警', area: '园区高压蒸汽管网', deviceName: '热力站蒸汽总计', indicator: '热能耗量', realTimeEnergy: '4.5 t/h', threshold: '3.0 t/h', deviationPercent: '+50.0% (管道保温层损坏)', triggerTime: '2026-10-29 08:50', status: '已处理', snapshot: asianGlassesImg },
-    { id: 'eng-17', code: 'ENG-20261028-017', type: '能耗超标告警', area: 'T1-B1后勤烘干房', deviceName: '洗涤设备电量表', indicator: '热风烘干电功率', realTimeEnergy: '165.0 kWh/h', threshold: '110.0 kWh/h', deviationPercent: '+50.0% (烘干机满负荷长跑)', triggerTime: '2026-10-28 16:40', status: '未处理', snapshot: asianFemaleImg },
-    { id: 'eng-18', code: 'ENG-20261028-018', type: '能耗超标告警', area: 'T3-1F大厅通体幕墙遮阳', deviceName: '电动遮阳帘电能表', indicator: '驱动电机用电', realTimeEnergy: '28.0 kWh/h', threshold: '12.0 kWh/h', deviationPercent: '+133.3% (机构卡阻高电流)', triggerTime: '2026-10-28 10:50', status: '已处理', snapshot: asianMaleImg },
-    { id: 'eng-19', code: 'ENG-20261027-019', type: '能耗超标告警', area: '园区东南雨水泵站', deviceName: '防汛大功率潜排泵', indicator: '排涝电量', realTimeEnergy: '310.0 kWh/h', threshold: '200.0 kWh/h', deviationPercent: '+55.0% (暴雨防汛连续抽水)', triggerTime: '2026-10-27 15:35', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'eng-20', code: 'ENG-20261027-020', type: '能耗超标告警', area: 'T2-2F员工健身房', deviceName: '健身房配电箱电表', indicator: '照明与新风电量', realTimeEnergy: '85.0 kWh/h', threshold: '50.0 kWh/h', deviationPercent: '+70.0% (新风全速运行)', triggerTime: '2026-10-27 10:10', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'eng-21', code: 'ENG-20261026-021', type: '能耗超标告警', area: 'B1地下超市商业区', deviceName: '冷柜集中制冷电表', indicator: '冷柜制冷用电', realTimeEnergy: '240.0 kWh/h', threshold: '170.0 kWh/h', deviationPercent: '+41.2% (冷柜除霜周期延迟)', triggerTime: '2026-10-26 18:00', status: '已处理', snapshot: asianMaleImg },
-    { id: 'eng-22', code: 'ENG-20261026-022', type: '能耗超标告警', area: 'T1-10F至15F高区办公', deviceName: '高区VRV空调外机电表', indicator: '空调制冷总功', realTimeEnergy: '390.0 kWh/h', threshold: '280.0 kWh/h', deviationPercent: '+39.3% (西晒严重超负荷)', triggerTime: '2026-10-26 12:20', status: '未处理', snapshot: asianGlassesImg },
-    { id: 'eng-23', code: 'ENG-20261025-023', type: '能耗超标告警', area: '园区中央景观亮化工程', deviceName: '夜景灯光控制主柜', indicator: '亮化艺术用电', realTimeEnergy: '195.0 kWh/h', threshold: '120.0 kWh/h', deviationPercent: '+62.5% (节日全开模式)', triggerTime: '2026-10-25 19:15', status: '已处理', snapshot: asianFemaleImg },
-    { id: 'eng-24', code: 'ENG-20261025-024', type: '能耗超标告警', area: 'T3-B2中水处理厂站', deviceName: '曝气风机智能计量', indicator: '风机运行电量', realTimeEnergy: '175.0 kWh/h', threshold: '125.0 kWh/h', deviationPercent: '+40.0% (污水溶解氧调控)', triggerTime: '2026-10-25 09:40', status: '未处理', snapshot: asianMaleImg },
-    { id: 'eng-25', code: 'ENG-20261024-025', type: '能耗超标告警', area: 'T1-顶层多功能会议厅', deviceName: '舞台灯光与音响配电表', indicator: '演艺设备电量', realTimeEnergy: '145.0 kWh/h', threshold: '90.0 kWh/h', deviationPercent: '+61.1% (大型发布会备用彩排)', triggerTime: '2026-10-24 14:50', status: '已处理', snapshot: asianGlassesImg },
-  ]);
+  const [energyAlarms, setEnergyAlarms] = useState(INITIAL_ENERGY_ALARMS);
+
+  // 能耗超标告警查询条件（默认覆盖全部记录的触发日期范围）
+  const [energyQueryStartDate, setEnergyQueryStartDate] = useState('2026-10-24');
+  const [energyQueryEndDate, setEnergyQueryEndDate] = useState('2026-11-06');
+  const [energyQueryKeyword, setEnergyQueryKeyword] = useState('');
+  const [energyQueryStatus, setEnergyQueryStatus] = useState<'全部' | '未处理' | '已处理'>('全部');
+
+  // 能耗超标告警统计与过滤后的列表
+  const energySummary = useMemo(
+    () => summarizeEnergyAlarms(energyAlarms),
+    [energyAlarms],
+  );
+  const filteredEnergyAlarms = useMemo(
+    () => filterEnergyAlarms(energyAlarms, {
+      startDate: energyQueryStartDate,
+      endDate: energyQueryEndDate,
+      keyword: energyQueryKeyword,
+      status: energyQueryStatus,
+    }),
+    [energyAlarms, energyQueryStartDate, energyQueryEndDate, energyQueryKeyword, energyQueryStatus],
+  );
 
   // Modal states for Manual Dispatch and View Work Order
   const [isManualDispatchOpen, setIsManualDispatchOpen] = useState(false);
@@ -2740,7 +2740,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">本月运行异常预警</div>
-                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">28</div>
+                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">{abnormalSummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.4)]">
                   <AlertTriangle className="w-6 h-6 animate-pulse" />
@@ -2760,7 +2760,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">已处理</div>
-                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">18</div>
+                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">{abnormalSummary.handledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                   <CheckCircle2 className="w-6 h-6" />
@@ -2770,7 +2770,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">未处理</div>
-                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">10</div>
+                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">{abnormalSummary.unhandledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-400/50 flex items-center justify-center text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                   <ShieldAlert className="w-6 h-6 animate-pulse" />
@@ -2784,22 +2784,36 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                 <span className="text-slate-300 font-bold">查询:</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-01" 
+                  value={abnormalQueryStartDate}
+                  onChange={(e) => { setAbnormalQueryStartDate(e.target.value); setAbnormalPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <span className="text-slate-500">-</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-06" 
+                  value={abnormalQueryEndDate}
+                  onChange={(e) => { setAbnormalQueryEndDate(e.target.value); setAbnormalPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <input 
                   type="text" 
+                  value={abnormalQueryKeyword}
+                  onChange={(e) => { setAbnormalQueryKeyword(e.target.value); setAbnormalPage(1); }}
                   placeholder="异常设备/监测参数" 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs w-36" 
                 />
+                <select
+                  value={abnormalQueryStatus}
+                  onChange={(e) => { setAbnormalQueryStatus(e.target.value as '全部' | '未处理' | '已处理'); setAbnormalPage(1); }}
+                  className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-cyan-300 font-bold focus:outline-none focus:border-cyan-400 text-xs cursor-pointer"
+                >
+                  <option value="全部">全部状态</option>
+                  <option value="未处理">仅看未处理</option>
+                  <option value="已处理">仅看已处理</option>
+                </select>
+                <span className="text-slate-400">符合条件 <span className="text-cyan-300 font-bold">{filteredAbnormalAlarms.length}</span> 条 · 平均健康度 <span className="text-amber-300 font-bold">{abnormalSummary.avgHealthScore}%</span></span>
                 <button 
-                  onClick={() => triggerToast('已重置设备异常告警查询条件')}
+                  onClick={() => { setAbnormalQueryStartDate('2026-10-24'); setAbnormalQueryEndDate('2026-11-06'); setAbnormalQueryKeyword(''); setAbnormalQueryStatus('全部'); setAbnormalPage(1); triggerToast('已重置设备异常告警查询条件'); }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   重置
@@ -2808,7 +2822,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <div className="flex items-center gap-2">
                 <button 
-                  onClick={handleExportCSV}
+                  onClick={() => handleExportCSV(filteredAbnormalAlarms, '异常告警_数据导出.csv')}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   导出数据
@@ -2835,7 +2849,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {abnormalAlarms.slice((abnormalPage - 1) * 10, abnormalPage * 10).map((item) => (
+                    {filteredAbnormalAlarms.slice((abnormalPage - 1) * 10, abnormalPage * 10).map((item) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{item.code}</td>
                         <td className="px-4 py-3.5 font-sans text-cyan-300 font-semibold">{item.type}</td>
@@ -2895,9 +2909,9 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <PaginationControls
                 currentPage={abnormalPage}
-                totalItems={abnormalAlarms.length}
+                totalItems={filteredAbnormalAlarms.length}
                 onPageChange={setAbnormalPage}
-                onExport={handleExportCSV}
+                onExport={() => handleExportCSV(filteredAbnormalAlarms, '异常告警_数据导出.csv')}
               />
             </div>
           </div>
@@ -2908,7 +2922,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">本月能耗超标告警</div>
-                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">24</div>
+                  <div className="text-3xl font-bold font-mono text-cyan-300 mt-1">{energySummary.total}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.4)]">
                   <Zap className="w-6 h-6 animate-pulse" />
@@ -2928,7 +2942,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">已处理</div>
-                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">16</div>
+                  <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">{energySummary.handledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                   <CheckCircle2 className="w-6 h-6" />
@@ -2938,7 +2952,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
               <div className="p-4 rounded-2xl bg-[#06122d] border border-cyan-500/40 relative overflow-hidden shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">未处理</div>
-                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">8</div>
+                  <div className="text-3xl font-bold font-mono text-red-400 mt-1">{energySummary.unhandledCount}</div>
                 </div>
                 <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-400/50 flex items-center justify-center text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
                   <ShieldAlert className="w-6 h-6 animate-pulse" />
@@ -2952,22 +2966,36 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                 <span className="text-slate-300 font-bold">查询:</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-01" 
+                  value={energyQueryStartDate}
+                  onChange={(e) => { setEnergyQueryStartDate(e.target.value); setEnergyPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <span className="text-slate-500">-</span>
                 <input 
                   type="date" 
-                  defaultValue="2026-11-06" 
+                  value={energyQueryEndDate}
+                  onChange={(e) => { setEnergyQueryEndDate(e.target.value); setEnergyPage(1); }} 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white focus:outline-none focus:border-cyan-400 font-mono text-xs" 
                 />
                 <input 
                   type="text" 
+                  value={energyQueryKeyword}
+                  onChange={(e) => { setEnergyQueryKeyword(e.target.value); setEnergyPage(1); }}
                   placeholder="监测区域/电表名称" 
                   className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs w-36" 
                 />
+                <select
+                  value={energyQueryStatus}
+                  onChange={(e) => { setEnergyQueryStatus(e.target.value as '全部' | '未处理' | '已处理'); setEnergyPage(1); }}
+                  className="px-3 py-2 bg-[#030a1c] border border-[#1b448a] rounded-xl text-cyan-300 font-bold focus:outline-none focus:border-cyan-400 text-xs cursor-pointer"
+                >
+                  <option value="全部">全部状态</option>
+                  <option value="未处理">仅看未处理</option>
+                  <option value="已处理">仅看已处理</option>
+                </select>
+                <span className="text-slate-400">符合条件 <span className="text-cyan-300 font-bold">{filteredEnergyAlarms.length}</span> 条 · 平均超标 <span className="text-amber-300 font-bold">+{energySummary.avgDeviationPercent}%</span></span>
                 <button 
-                  onClick={() => triggerToast('已重置能耗超标告警查询条件')}
+                  onClick={() => { setEnergyQueryStartDate('2026-10-24'); setEnergyQueryEndDate('2026-11-06'); setEnergyQueryKeyword(''); setEnergyQueryStatus('全部'); setEnergyPage(1); triggerToast('已重置能耗超标告警查询条件'); }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   重置
@@ -2976,7 +3004,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <div className="flex items-center gap-2">
                 <button 
-                  onClick={handleExportCSV}
+                  onClick={() => handleExportCSV(filteredEnergyAlarms, '能耗超标告警_数据导出.csv')}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition-all cursor-pointer"
                 >
                   导出数据
@@ -3003,7 +3031,7 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
-                    {energyAlarms.slice((energyPage - 1) * 10, energyPage * 10).map((item) => (
+                    {filteredEnergyAlarms.slice((energyPage - 1) * 10, energyPage * 10).map((item) => (
                       <tr key={item.id} className="hover:bg-[#081b42]/80 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-white">{item.code}</td>
                         <td className="px-4 py-3.5 font-sans text-cyan-300 font-semibold">{item.type}</td>
@@ -3059,9 +3087,9 @@ export const AlarmsView: React.FC<AlarmsViewProps> = ({
 
               <PaginationControls
                 currentPage={energyPage}
-                totalItems={energyAlarms.length}
+                totalItems={filteredEnergyAlarms.length}
                 onPageChange={setEnergyPage}
-                onExport={handleExportCSV}
+                onExport={() => handleExportCSV(filteredEnergyAlarms, '能耗超标告警_数据导出.csv')}
               />
             </div>
           </div>

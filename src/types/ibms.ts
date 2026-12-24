@@ -887,6 +887,69 @@ export interface OfflineAlarmSummary {
   unhandledCount: number; // 未处理数
 }
 
+// 异常告警列表项（设备告警-异常告警页表格行）
+export interface AbnormalAlarm {
+  id: string;
+  code: string;              // 告警编号
+  type: '异常告警';          // 告警类型
+  deviceName: string;        // 预警设备
+  location: string;          // 具体位置
+  paramItem: string;         // 异常监测参数
+  measuredDeviation: string; // 当前偏离度/实测
+  healthScore: string;       // 设备健康度评估
+  triggerTime: string;       // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;          // 人员抓拍图
+}
+
+// 异常告警查询条件
+export interface AbnormalAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 预警设备/编号/位置/参数/偏离度/健康度关键字（包含匹配，为空不过滤）
+  status: '全部' | BlacklistAlarmStatus; // 处理状态（全部不过滤）
+}
+
+// 异常告警统计
+export interface AbnormalAlarmSummary {
+  total: number;          // 告警总数
+  handledCount: number;   // 已处理数
+  unhandledCount: number; // 未处理数
+  avgHealthScore: number; // 平均健康度百分比
+}
+
+// 能耗超标告警列表项（能耗告警-能耗超标页表格行）
+export interface EnergyAlarm {
+  id: string;
+  code: string;              // 告警编号
+  type: '能耗超标告警';      // 告警类型
+  area: string;              // 监测区域/回路
+  deviceName: string;        // 计量设备
+  indicator: string;         // 监测指标
+  realTimeEnergy: string;    // 实时能耗
+  threshold: string;         // 额定限额
+  deviationPercent: string;  // 超标偏离率
+  triggerTime: string;       // 告警时间 YYYY-MM-DD HH:mm
+  status: BlacklistAlarmStatus; // 处理状态
+  snapshot: string;          // 人员抓拍图
+}
+
+// 能耗超标告警查询条件
+export interface EnergyAlarmQuery {
+  startDate: string; // 触发日期下限 YYYY-MM-DD（为空不过滤）
+  endDate: string;   // 触发日期上限 YYYY-MM-DD（为空不过滤）
+  keyword: string;   // 监测区域/计量设备/编号/指标/偏离率关键字（包含匹配，为空不过滤）
+  status: '全部' | BlacklistAlarmStatus; // 处理状态（全部不过滤）
+}
+
+// 能耗超标告警统计
+export interface EnergyAlarmSummary {
+  total: number;               // 告警总数
+  handledCount: number;        // 已处理数
+  unhandledCount: number;      // 未处理数
+  avgDeviationPercent: number; // 平均超标偏离率百分比
+}
+
 // 供应商列表项（供应商管理-供应商列表页表格行）
 export interface Supplier {
   id: string;
