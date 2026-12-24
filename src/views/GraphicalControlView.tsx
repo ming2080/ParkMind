@@ -42,7 +42,23 @@ import {
   VolumeX,
   Tv
 } from 'lucide-react';
-import { DeviceItem, SubsystemType } from '../types/ibms';
+import { DeviceItem, ParkingArmState, SubsystemType, TurnstileMode } from '../types/ibms';
+import {
+  TURNSTILE_MODES,
+  buildTurnstileModes,
+  getTurnstileNodes,
+  summarizeTurnstiles,
+} from '../data/turnstiles';
+import {
+  buildDoorSwitchStates,
+  getFaceAccessNodes,
+  summarizeFaceAccess,
+} from '../data/faceAccessDoors';
+import {
+  buildParkingGateArmStates,
+  getParkingSpaceData,
+  summarizeParking,
+} from '../data/parkingSpaces';
 import {
   FLOOD_LIGHTING_NODES,
   LANDSCAPE_LIGHTING_NODES,
@@ -192,165 +208,26 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
   const intrusionNodes = getIntrusionNodes(activeBuilding, activeFloor);
   const activeIntrusion = intrusionNodes.find(i => i.id === selectedIntrusionId) || intrusionNodes[0];
 
-  // 1. Pedestrian Speed Gate / Turnstile Nodes (人行道闸 matching image_479dc58d.png)
-  const getTurnstileNodes = (building: string, floor: string) => {
-    const floorNum = parseInt(floor.replace(/\D/g, '')) || 1;
-    const bldgNum = parseInt(building.replace(/\D/g, '')) || 1;
-
-    // 3 speed gate / turnstile locations matching screenshot image_479dc58d.png
-    const baseCoords = [
-      { id: 'ts-01', nameSuffix: '人行道闸01', codeSuffix: '0035', basePx: 20.2, basePy: 73.1 },
-      { id: 'ts-02', nameSuffix: '人行道闸02', codeSuffix: '0036', basePx: 45.2, basePy: 41.5 },
-      { id: 'ts-03', nameSuffix: '人行道闸03', codeSuffix: '0037', basePx: 62.5, basePy: 70.2 },
-    ];
-
-    // Coordinate shift per floor & building so every floor layout changes visibly!
-    const offsetX = ((floorNum * 5 + bldgNum * 3) % 9) - 4;
-    const offsetY = ((floorNum * 3 + bldgNum * 4) % 7) - 3;
-
-    return baseCoords.map((item, idx) => {
-      const codeFloor = String(floorNum).padStart(2, '0');
-      const codeBldg = String(bldgNum).padStart(2, '0');
-
-      const posX = Math.max(12, Math.min(88, item.basePx + (idx % 2 === 0 ? offsetX : -offsetX)));
-      const posY = Math.max(18, Math.min(82, item.basePy + (idx % 3 === 0 ? offsetY : -offsetY)));
-
-      return {
-        id: item.id,
-        code: `B${codeBldg}_F${codeFloor}_003_Canner_${item.codeSuffix}`,
-        name: `${building}${floor}${item.nameSuffix}`,
-        typeId: 'DTY_SPACAI',
-        x: Number(posX.toFixed(1)),
-        y: Number(posY.toFixed(1)),
-        intrusion: 0,
-        onlineStatus: '在线',
-        scannerStatus: 1
-      };
-    });
-  };
-
+  // 1. Pedestrian Speed Gate / Turnstile Nodes (人行道闸，数据见 ../data/turnstiles)
   const currentTurnstileNodes = getTurnstileNodes(activeBuilding, activeFloor);
   const [selectedTurnstileId, setSelectedTurnstileId] = useState<string>('ts-01');
-  const [turnstileModes, setTurnstileModes] = useState<Record<string, '关' | '开' | '常开'>>({
-    'ts-01': '常开',
-    'ts-02': '开',
-    'ts-03': '关',
-  });
+  const [turnstileModes, setTurnstileModes] = useState<Record<string, TurnstileMode>>(buildTurnstileModes);
   const activeTurnstile = currentTurnstileNodes.find(t => t.id === selectedTurnstileId) || currentTurnstileNodes[0];
+  const turnstileSummary = summarizeTurnstiles(currentTurnstileNodes, turnstileModes);
 
-  // 2. Face Door Access Nodes (人脸门禁 matching image_379d9b86.png)
-  const getFaceAccessNodes = (building: string, floor: string) => {
-    const floorNum = parseInt(floor.replace(/\D/g, '')) || 2;
-    const bldgNum = parseInt(building.replace(/\D/g, '')) || 1;
-
-    // 6 door pin locations matching screenshot image_379d9b86.png
-    const baseCoords = [
-      { id: 'door-01', nameSuffix: '门禁01', codeSuffix: '0035', basePx: 25.2, basePy: 60.1 },
-      { id: 'door-02', nameSuffix: '门禁02', codeSuffix: '0036', basePx: 50.5, basePy: 53.2 },
-      { id: 'door-03', nameSuffix: '门禁03', codeSuffix: '0037', basePx: 53.1, basePy: 41.0 },
-      { id: 'door-04', nameSuffix: '门禁04', codeSuffix: '0038', basePx: 34.2, basePy: 42.5 },
-      { id: 'door-05', nameSuffix: '门禁05', codeSuffix: '0039', basePx: 29.5, basePy: 41.8 },
-      { id: 'door-06', nameSuffix: '门禁06', codeSuffix: '0040', basePx: 52.8, basePy: 28.2 },
-    ];
-
-    const offsetX = ((floorNum * 4 + bldgNum * 7) % 11) - 5;
-    const offsetY = ((floorNum * 5 + bldgNum * 3) % 9) - 4;
-
-    return baseCoords.map((item, idx) => {
-      const codeFloor = String(floorNum).padStart(2, '0');
-      const codeBldg = String(bldgNum).padStart(2, '0');
-
-      const posX = Math.max(15, Math.min(85, item.basePx + (idx % 2 === 0 ? offsetX : -offsetX)));
-      const posY = Math.max(18, Math.min(82, item.basePy + (idx % 3 === 0 ? offsetY : -offsetY)));
-
-      return {
-        id: item.id,
-        code: `B${codeBldg}_F${codeFloor}_003_Canner_${item.codeSuffix}`,
-        name: `${building}${floor}${item.nameSuffix}`,
-        typeId: 'DTY_SPACAI',
-        x: Number(posX.toFixed(1)),
-        y: Number(posY.toFixed(1)),
-        intrusion: item.id === 'door-02' ? 1 : 0,
-        onlineStatus: '在线',
-        scannerStatus: 1
-      };
-    });
-  };
-
+  // 2. Face Door Access Nodes (人脸门禁，数据见 ../data/faceAccessDoors)
   const currentFaceAccessNodes = getFaceAccessNodes(activeBuilding, activeFloor);
   const [selectedFaceDoorId, setSelectedFaceDoorId] = useState<string>('door-02');
-  const [doorSwitchStates, setDoorSwitchStates] = useState<Record<string, boolean>>({
-    'door-01': false,
-    'door-02': true,
-    'door-03': false,
-    'door-04': false,
-    'door-05': false,
-    'door-06': false,
-  });
+  const [doorSwitchStates, setDoorSwitchStates] = useState<Record<string, boolean>>(buildDoorSwitchStates);
   const activeFaceDoor = currentFaceAccessNodes.find(d => d.id === selectedFaceDoorId) || currentFaceAccessNodes[1];
+  const faceAccessSummary = summarizeFaceAccess(currentFaceAccessNodes, doorSwitchStates);
 
-  // 3. Parking Lot Space State & Gate Nodes (停车场系统 / 车位 matching image_8fa8ed3e.png)
-  const getParkingSpaceData = (building: string, floor: string) => {
-    const floorNum = parseInt(floor.replace(/\D/g, '')) || (floor === 'B2' ? 2 : floor === 'B3' ? 3 : 1);
-    const bldgNum = parseInt(building.replace(/\D/g, '')) || 1;
-
-    // Vary parking stats per floor so clicking B1, B2, B3 or 1号楼/2号楼 produces dynamic numbers!
-    const baseA = { total: 12, free: Math.max(2, 5 + (floorNum % 3)), occupied: Math.max(3, 5 - (floorNum % 2)), locked: 2 };
-    const baseB = { total: 8 + (floorNum % 2) * 2, free: 3 + (bldgNum % 2), occupied: 3, locked: 2 };
-    const baseC = { total: 12, free: Math.max(3, 6 - (floorNum % 3)), occupied: 6 + (floorNum % 3), locked: 0 };
-
-    const totalSpaces = baseA.total + baseB.total + baseC.total;
-    const freeSpaces = baseA.free + baseB.free + baseC.free;
-    const occupiedSpaces = baseA.occupied + baseB.occupied + baseC.occupied;
-    const lockedSpaces = baseA.locked + baseB.locked + baseC.locked;
-
-    // Shift gate barrier positions slightly per floor
-    const shiftX = ((floorNum * 4 + bldgNum * 6) % 7) - 3;
-
-    const gateNodes = [
-      {
-        id: 'pk-gate-01',
-        name: `${building}${floor}闸机01`,
-        code: `B${String(bldgNum).padStart(2,'0')}_${floor}_003_Canner_0038`,
-        typeId: 'DTY_SPGASU',
-        x: Number((23.5 + shiftX).toFixed(1)),
-        y: 42.5,
-        alarmState: 0,
-        faultAlarm: 0,
-      },
-      {
-        id: 'pk-gate-02',
-        name: `${building}${floor}闸机02`,
-        code: `B${String(bldgNum).padStart(2,'0')}_${floor}_003_Canner_0039`,
-        typeId: 'DTY_SPGASU',
-        x: Number((64.5 - shiftX).toFixed(1)),
-        y: 53.5,
-        alarmState: 0,
-        faultAlarm: 0,
-      }
-    ];
-
-    return {
-      totalSpaces,
-      freeSpaces,
-      occupiedSpaces,
-      lockedSpaces,
-      zones: {
-        A: baseA,
-        B: baseB,
-        C: baseC
-      },
-      gateNodes
-    };
-  };
-
+  // 3. Parking Lot Space State & Gate Nodes (停车场系统 / 车位，数据见 ../data/parkingSpaces)
   const parkingData = getParkingSpaceData(activeBuilding, activeFloor);
   const [selectedParkingGateId, setSelectedParkingGateId] = useState<string>('pk-gate-01');
-  const [parkingGateArmStates, setParkingGateArmStates] = useState<Record<string, '抬杆' | '落杆'>>({
-    'pk-gate-01': '抬杆',
-    'pk-gate-02': '落杆',
-  });
+  const [parkingGateArmStates, setParkingGateArmStates] = useState<Record<string, ParkingArmState>>(buildParkingGateArmStates);
   const activeParkingGate = parkingData.gateNodes.find(g => g.id === selectedParkingGateId) || parkingData.gateNodes[0];
+  const parkingSummary = summarizeParking(parkingData, parkingGateArmStates);
 
   // 4. Combined Air Conditioner / AHU State & Nodes (暖通空调 / 组合式空调 matching image_d8d5d2a5.png & image_62633fed.png)
   const [acTabMode, setAcTabMode] = useState<'map' | 'group'>('map');
@@ -5065,12 +4942,12 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
 
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">告警状态:</span>
-                  <span className="text-cyan-300 font-bold font-mono">0</span>
+                  <span className="text-cyan-300 font-bold font-mono">{activeParkingGate.alarmState}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">故障告警:</span>
-                  <span className="text-cyan-300 font-bold font-mono">0</span>
+                  <span className="text-cyan-300 font-bold font-mono">{activeParkingGate.faultAlarm}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
@@ -5237,6 +5114,13 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                     <span className="text-slate-400 font-sans">出入口识别装置状态:</span>
                     <span className="text-cyan-300 font-bold font-mono">{activeTurnstile.scannerStatus}</span>
                   </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-sans">本层道闸汇总:</span>
+                    <span className="text-cyan-300 font-bold font-sans">
+                      共 {turnstileSummary.total} 台 · 在线 {turnstileSummary.online} · 常开 {turnstileSummary.alwaysOpen} · 开 {turnstileSummary.open} · 关 {turnstileSummary.closed}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Header Strip matching screenshot: ■ 设备控制 */}
@@ -5261,7 +5145,7 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                       <span className="text-slate-400 font-sans">道闸控制:</span>
                     </div>
                     <div className="flex items-center justify-between gap-2 p-1 rounded bg-[#030d24] border border-[#143770]">
-                      {(['关', '开', '常开'] as const).map((mode) => {
+                      {TURNSTILE_MODES.map((mode) => {
                         const isCurrent = (turnstileModes[activeTurnstile.id] || '常开') === mode;
                         return (
                           <button
@@ -5343,6 +5227,13 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400 font-sans">出入口识别装置状态:</span>
                     <span className="text-cyan-300 font-bold font-mono">{activeFaceDoor.scannerStatus}</span>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 font-sans">本层门禁汇总:</span>
+                    <span className="text-cyan-300 font-bold font-sans">
+                      共 {faceAccessSummary.total} 台 · 在线 {faceAccessSummary.online} · 开启 {faceAccessSummary.open} · 关闭 {faceAccessSummary.closed} · 闯入告警 {faceAccessSummary.intrusion}
+                    </span>
                   </div>
                 </div>
 
@@ -5442,6 +5333,13 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                   <span className="text-slate-400 font-sans">运行状态:</span>
                   <span className="text-cyan-300 font-bold font-sans">
                     {parkingGateArmStates[activeParkingGate.id] || '抬杆'}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400 font-sans">车位与闸机汇总:</span>
+                  <span className="text-cyan-300 font-bold font-sans">
+                    占用率 {parkingSummary.occupancyRate}%（{parkingData.occupiedSpaces}/{parkingData.totalSpaces}）· 闸机 {parkingSummary.gateTotal} 台 · 抬杆 {parkingSummary.raised} · 落杆 {parkingSummary.lowered}
                   </span>
                 </div>
               </div>

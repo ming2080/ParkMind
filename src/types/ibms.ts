@@ -1159,3 +1159,95 @@ export interface DeviceTelemetryReading {
   unit: string;
   valueText: string;
 }
+
+// 图形化控制-门禁系统人行道闸控制模式
+export type TurnstileMode = '关' | '开' | '常开';
+
+// 图形化控制人行道闸节点（坐标为画布百分比，默认模式供初始状态推导）
+export interface TurnstileNode {
+  id: string;
+  code: string;
+  name: string;
+  typeId: string;
+  x: number;
+  y: number;
+  intrusion: number;
+  onlineStatus: string;
+  scannerStatus: number;
+  defaultMode: TurnstileMode;
+}
+
+// 人行道闸汇总（由当前楼层节点与控制状态推导）
+export interface TurnstileSummary {
+  total: number;
+  online: number;
+  alwaysOpen: number;
+  open: number;
+  closed: number;
+  intrusion: number;
+}
+
+// 图形化控制人脸门禁节点（坐标为画布百分比，默认开关供初始状态推导）
+export interface FaceAccessNode {
+  id: string;
+  code: string;
+  name: string;
+  typeId: string;
+  x: number;
+  y: number;
+  intrusion: number;
+  onlineStatus: string;
+  scannerStatus: number;
+  defaultOpen: boolean;
+}
+
+// 人脸门禁汇总（由当前楼层节点与开关状态推导）
+export interface FaceAccessSummary {
+  total: number;
+  online: number;
+  open: number;
+  closed: number;
+  intrusion: number;
+}
+
+// 图形化控制-停车场闸机杆状态
+export type ParkingArmState = '抬杆' | '落杆';
+
+// 停车场单区车位统计
+export interface ParkingZoneStats {
+  total: number;
+  free: number;
+  occupied: number;
+  locked: number;
+}
+
+// 停车场闸机节点（坐标为画布百分比，默认杆状态供初始状态推导）
+export interface ParkingGateNode {
+  id: string;
+  name: string;
+  code: string;
+  typeId: string;
+  x: number;
+  y: number;
+  alarmState: number;
+  faultAlarm: number;
+  defaultArmState: ParkingArmState;
+}
+
+// 停车场车位与闸机数据（总数由各区统计求和推导）
+export interface ParkingSpaceData {
+  totalSpaces: number;
+  freeSpaces: number;
+  occupiedSpaces: number;
+  lockedSpaces: number;
+  zones: { A: ParkingZoneStats; B: ParkingZoneStats; C: ParkingZoneStats };
+  gateNodes: ParkingGateNode[];
+}
+
+// 停车场汇总（占用率与闸机杆状态数量由车位数据推导）
+export interface ParkingSummary {
+  occupancyRate: number; // 已占用占总车位百分比
+  gateTotal: number;
+  raised: number;
+  lowered: number;
+}
