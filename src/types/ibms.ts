@@ -1314,3 +1314,85 @@ export interface ParkingSummary {
   raised: number;
   lowered: number;
 }
+
+// 系统管理-事件管理事件规则（阈值条件触发告警的监测规则）
+export interface SystemEventRule {
+  id: string;
+  name: string;
+  subsystem: string;
+  deviceType: string;
+  monitorDev: string;
+  valName: string;
+  duration: string;
+  condition: string;
+  threshold: string;
+  unit: string;
+  status: '启用' | '停用';
+}
+
+// 事件规则汇总（总数、启停数与涉及子系统数由列表推导）
+export interface SystemEventSummary {
+  total: number;
+  enabledCount: number;
+  disabledCount: number;
+  subsystemCount: number;
+}
+
+// 系统管理-告警设置左侧告警大类树分组
+export interface AlarmCategoryGroup {
+  group: string;
+  alarms: string[];
+}
+
+// 告警设置监测事件（某告警下勾选参与监测的事件项）
+export interface AlarmSettingEvent {
+  id: string;
+  name: string;
+  subsystem: string;
+  deviceType: string;
+  monitorVal: string;
+  desc: string;
+  selected: boolean;
+}
+
+// 单个告警的设置参数（启用时段、通知方式、说明与监测事件）
+export interface AlarmSettingConfig {
+  start: string;
+  end: string;
+  mode: string;
+  desc: string;
+  events: AlarmSettingEvent[];
+}
+
+// 告警设置监测事件汇总（总数、已勾选数与涉及子系统数由列表推导）
+export interface AlarmSettingSummary {
+  total: number;
+  selectedCount: number;
+  subsystemCount: number;
+}
+
+// 系统管理-联动设置联动策略（事件触发后自动执行设备联动）
+export interface LinkageConfig {
+  id: string;
+  name: string;
+  subsystem: string;
+  deviceType: string;
+  monitorDev: string;
+  alarmType: string;
+  eventName: string;
+  valName: string;
+  duration: string;
+  condition: string;
+  threshold: string;
+  unit: string;
+  status: '启用' | '停用';
+  isEnabled: boolean;
+}
+
+// 联动策略汇总（总数、启停数与涉及告警类型数由列表推导）
+export interface LinkageSummary {
+  total: number;
+  enabledCount: number;
+  disabledCount: number;
+  alarmTypeCount: number;
+}

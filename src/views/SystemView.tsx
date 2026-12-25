@@ -49,7 +49,10 @@ import {
   ZoomOut,
   ChevronUp
 } from 'lucide-react';
-import { AuditLog, UserAccount, SystemParam, Department, RoleRecord, StaffRecord } from '../types/ibms';
+import { AuditLog, UserAccount, SystemParam, Department, RoleRecord, StaffRecord, SystemEventRule, AlarmSettingEvent, LinkageConfig } from '../types/ibms';
+import { INITIAL_SYSTEM_EVENT_RULES, filterSystemEventRules, summarizeSystemEventRules } from '../data/systemEventRules';
+import { ALARM_CATEGORY_GROUPS, INITIAL_ALARM_SETTING_EVENTS, getAlarmSettingConfig, summarizeAlarmSettingEvents } from '../data/alarmSettingEvents';
+import { INITIAL_LINKAGE_CONFIGS, filterLinkageConfigs, summarizeLinkageConfigs } from '../data/linkageConfigs';
 import { DEPARTMENTS, calcDepartmentSummary, getDepartmentNames } from '../data/departments';
 import { ROLES, calcRoleSummary } from '../data/roles';
 import { STAFF, calcStaffSummary, filterStaff } from '../data/staff';
@@ -655,18 +658,10 @@ export const SystemView: React.FC<SystemViewProps> = ({
   const [eventCurrentPage, setEventCurrentPage] = useState(1);
   const eventPageSize = 10;
 
-  const [eventList, setEventList] = useState([
-    { id: 'evt-1', name: '电耗超标', subsystem: '远程抄表', deviceType: '电表', monitorDev: '电表1、电表2', valName: '当月电耗', duration: '0min', condition: '大于', threshold: '100', unit: 'kWh', status: '启用' },
-    { id: 'evt-2', name: '温度超标', subsystem: '环境监测', deviceType: '温湿度传感器', monitorDev: '感应器1、感应器2', valName: '温度值', duration: '5min', condition: '大于', threshold: '45', unit: '°C', status: '启用' },
-    { id: 'evt-3', name: '烟感异常', subsystem: '消防系统', deviceType: '烟感探测器', monitorDev: '烟感1、烟感2', valName: '烟雾浓度', duration: '1min', condition: '大于', threshold: '50', unit: 'ppm', status: '启用' },
-    { id: 'evt-4', name: '水压欠压', subsystem: '给排水', deviceType: '水压表', monitorDev: '水压表1、水压表2', valName: '管道水压', duration: '10min', condition: '小于', threshold: '0.3', unit: 'MPa', status: '启用' },
-    { id: 'evt-5', name: '门禁超时', subsystem: '门禁系统', deviceType: '门禁读卡器', monitorDev: '读卡器1、读卡器2', valName: '通行时长', duration: '2min', condition: '大于', threshold: '60', unit: 's', status: '启用' },
-    { id: 'evt-6', name: '摄像头离线', subsystem: '视频监控', deviceType: '高清摄像机', monitorDev: '摄像头1、摄像头2', valName: '丢包率', duration: '15min', condition: '大于', threshold: '5', unit: '%', status: '启用' },
-    { id: 'evt-7', name: '变压器过载', subsystem: '变配电', deviceType: '高压柜', monitorDev: '高压柜1、高压柜2', valName: '负载率', duration: '30min', condition: '大于', threshold: '90', unit: '%', status: '启用' },
-    { id: 'evt-8', name: '湿度超标', subsystem: '环境监测', deviceType: '温湿度传感器', monitorDev: '传感器1、传感器2', valName: '湿度值', duration: '3min', condition: '大于', threshold: '80', unit: '%', status: '停用' },
-    { id: 'evt-9', name: '光照不足', subsystem: '智慧照明', deviceType: '光感探头', monitorDev: '探头1、探头2', valName: '光照度', duration: '0min', condition: '小于', threshold: '20', unit: 'Lux', status: '停用' },
-    { id: 'evt-10', name: '风机过热', subsystem: '暖通空调', deviceType: '风机箱', monitorDev: '风机1、风机2', valName: '转速值', duration: '8min', condition: '大于', threshold: '1500', unit: 'RPM', status: '启用' }
-  ]);
+  const [eventList, setEventList] = useState<SystemEventRule[]>(INITIAL_SYSTEM_EVENT_RULES);
+  // 事件汇总与过滤结果由规则列表推导，增删/搜索后统计、分页联动更新
+  const eventSummary = summarizeSystemEventRules(eventList);
+  const filteredEventList = filterSystemEventRules(eventList, eventSearchKeyword);
 
   const [isAddEventModal, setIsAddEventModal] = useState(false);
   const [isEditEventModal, setIsEditEventModal] = useState(false);
@@ -705,21 +700,13 @@ export const SystemView: React.FC<SystemViewProps> = ({
   const [alarmEndTime, setAlarmEndTime] = useState('23:00');
   const [alarmNotifyMode, setAlarmNotifyMode] = useState('消息提示');
   const [alarmDesc, setAlarmDesc] = useState('请结合视频监控与门禁系统联动实时核查人员出入合规性');
-  const [alarmEvents, setAlarmEvents] = useState([
-    { id: 'ae-1', name: '视频监控人员黑名单', subsystem: '视频监控', deviceType: '安防摄像头', monitorVal: '告警值', desc: '抓拍到黑名单库中人员出没', selected: false },
-    { id: 'ae-2', name: '门禁人员黑名单', subsystem: '门禁系统', deviceType: '门禁控制器', monitorVal: '告警值', desc: '黑名单人员刷卡尝试通行', selected: false },
-    { id: 'ae-3', name: '周界红外对射报警', subsystem: '防盗告警', deviceType: '红外对射器', monitorVal: '阻断值', desc: '周界红外对射光束被遮挡', selected: false },
-    { id: 'ae-4', name: '人脸抓拍比对告警', subsystem: '视频监控', deviceType: 'AI抓拍摄像机', monitorVal: '相似度', desc: '人脸比对相似度超过阈值', selected: false },
-    { id: 'ae-5', name: '访客越权通行告警', subsystem: '门禁系统', deviceType: '门禁闸机', monitorVal: '通行状态', desc: '访客尝试进入非授权核心区域', selected: false },
-    { id: 'ae-6', name: '出入口道闸强行抬杆', subsystem: '停车场系统', deviceType: '车牌抓拍机', monitorVal: '状态值', desc: '道闸未授权开杆触发报警', selected: false },
-    { id: 'ae-7', name: '消防通道违停报警', subsystem: '停车场系统', deviceType: '违停抓相机', monitorVal: '停车时长', desc: '消防通道内车辆停留超过5分钟', selected: false },
-    { id: 'ae-8', name: '夜间未授权滞留报警', subsystem: '视频监控', deviceType: '全景球机', monitorVal: '移动侦测', desc: '闭馆后办公区域检测到人员活动', selected: false },
-    { id: 'ae-9', name: '高空抛物AI监测告警', subsystem: '视频监控', deviceType: '高空抛物相机', monitorVal: '轨迹异常', desc: '大楼外立面检测到抛物轨迹', selected: false },
-    { id: 'ae-10', name: '重点区域防尾随告警', subsystem: '门禁系统', deviceType: '防尾随闸机', monitorVal: '人数统计', desc: '单次刷卡通过多人触发告警', selected: false },
-  ]);
+  const alarmSettingPageSize = 10;
+  const [alarmEvents, setAlarmEvents] = useState<AlarmSettingEvent[]>(INITIAL_ALARM_SETTING_EVENTS);
+  // 监测事件汇总与总页数由列表推导，增删/勾选后联动更新
+  const alarmEventSummary = summarizeAlarmSettingEvents(alarmEvents);
+  const alarmSettingTotalPages = Math.max(1, Math.ceil(alarmEvents.length / alarmSettingPageSize));
   const [alarmSelectAllEvents, setAlarmSelectAllEvents] = useState(false);
   const [alarmSettingPage, setAlarmSettingPage] = useState(1);
-  const alarmSettingPageSize = 10;
 
   // ================= 5. 告警管理 -> 联动设置 =================
   const [linkageSearchKeyword, setLinkageSearchKeyword] = useState('');
@@ -776,18 +763,10 @@ export const SystemView: React.FC<SystemViewProps> = ({
   const [actionPowerState, setActionPowerState] = useState<'开' | '关'>('开');
   const [actionTemp, setActionTemp] = useState('25℃');
 
-  const [linkageConfigs, setLinkageConfigs] = useState([
-    { id: 'lnk-1', name: '空调联动01', subsystem: '环境监测', deviceType: '感应器', monitorDev: '感应器1', alarmType: '温度告警', eventName: '高温事件', valName: '温度', duration: '5min', condition: '大于', threshold: '36', unit: '°C', status: '启用', isEnabled: true },
-    { id: 'lnk-2', name: '空调联动02', subsystem: '环境监测', deviceType: '感应器', monitorDev: '感应器2', alarmType: '温度告警', eventName: '低温事件', valName: '温度', duration: '5min', condition: '小于', threshold: '6', unit: '°C', status: '启用', isEnabled: true },
-    { id: 'lnk-3', name: '消防烟感联动报警闭环', subsystem: '消防系统', deviceType: '烟感探测器', monitorDev: '烟感1', alarmType: '消防告警', eventName: '烟雾超标', valName: '浓度', duration: '1min', condition: '大于', threshold: '50', unit: 'ppm', status: '启用', isEnabled: true },
-    { id: 'lnk-4', name: '黑名单人脸抓拍告警联动', subsystem: '视频监控', deviceType: '安防摄像头', monitorDev: '摄像头1', alarmType: '安防告警', eventName: '黑名单抓拍', valName: '相似度', duration: '0min', condition: '大于', threshold: '90', unit: '%', status: '启用', isEnabled: true },
-    { id: 'lnk-5', name: '机房过温紧急调冷联动', subsystem: '暖通空调', deviceType: '温湿度传感器', monitorDev: '传感器1', alarmType: '环境告警', eventName: '机房高温', valName: '温度', duration: '3min', condition: '大于', threshold: '32', unit: '°C', status: '启用', isEnabled: true },
-    { id: 'lnk-6', name: '水泵超压泄压联动', subsystem: '给排水', deviceType: '压力表', monitorDev: '水压表1', alarmType: '压力告警', eventName: '管道超压', valName: '水压', duration: '2min', condition: '大于', threshold: '1.2', unit: 'MPa', status: '启用', isEnabled: true },
-    { id: 'lnk-7', name: '夜间公区照明节能关断', subsystem: '智慧照明', deviceType: '智能电表', monitorDev: '电表1', alarmType: '能耗告警', eventName: '能耗超标', valName: '电耗', duration: '10min', condition: '大于', threshold: '100', unit: 'kWh', status: '启用', isEnabled: true },
-    { id: 'lnk-8', name: '周界红外对射防区联动', subsystem: '防盗告警', deviceType: '红外对射器', monitorDev: '对射1', alarmType: '周界告警', eventName: '红外遮挡', valName: '阻断值', duration: '0min', condition: '等于', threshold: '1', unit: '次', status: '启用', isEnabled: true },
-    { id: 'lnk-9', name: '车库CO超标排风联动', subsystem: '环境监测', deviceType: '空气质量检测仪', monitorDev: '检测仪1', alarmType: '空气质量', eventName: 'CO超标', valName: '浓度', duration: '5min', condition: '大于', threshold: '30', unit: 'ppm', status: '启用', isEnabled: true },
-    { id: 'lnk-10', name: '高位水箱溢水预警联动', subsystem: '给排水', deviceType: '超声波液位计', monitorDev: '液位计1', alarmType: '液位告警', eventName: '高位溢水', valName: '水位', duration: '3min', condition: '大于', threshold: '3.8', unit: 'm', status: '启用', isEnabled: true },
-  ]);
+  const [linkageConfigs, setLinkageConfigs] = useState<LinkageConfig[]>(INITIAL_LINKAGE_CONFIGS);
+  // 联动汇总与过滤结果由策略列表推导，增删/搜索后统计、分页联动更新
+  const linkageSummary = summarizeLinkageConfigs(linkageConfigs);
+  const filteredLinkageConfigs = filterLinkageConfigs(linkageConfigs, linkageSearchKeyword);
 
   // ================= 6. 人员配置 -> 部门管理 (Matching screenshot image_ea2ff334.png) =================
   const [departmentList, setDepartmentList] = useState<Department[]>(DEPARTMENTS);
@@ -1632,7 +1611,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                 <div>
                   <div className="text-[11px] text-slate-300 font-semibold">事件总数</div>
                   <div className="text-xl font-bold font-mono text-cyan-300 mt-0.5 flex items-center gap-1.5">
-                    <span>{eventList.length}</span>
+                    <span>{eventSummary.total}</span>
                     <ArrowUp className="w-3.5 h-3.5 text-cyan-400" />
                   </div>
                 </div>
@@ -1646,7 +1625,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                 <div>
                   <div className="text-[11px] text-slate-300 font-semibold">启用</div>
                   <div className="text-xl font-bold font-mono text-cyan-300 mt-0.5 flex items-center gap-1.5">
-                    <span>{eventList.filter(e => e.status === '启用').length}</span>
+                    <span>{eventSummary.enabledCount}</span>
                     <ArrowUp className="w-3.5 h-3.5 text-cyan-400" />
                   </div>
                 </div>
@@ -1660,7 +1639,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                 <div>
                   <div className="text-[11px] text-slate-300 font-semibold">停用</div>
                   <div className="text-xl font-bold font-mono text-cyan-300 mt-0.5 flex items-center gap-1.5">
-                    <span>{eventList.filter(e => e.status === '停用').length}</span>
+                    <span>{eventSummary.disabledCount}</span>
                     <ArrowUp className="w-3.5 h-3.5 text-cyan-400" />
                   </div>
                 </div>
@@ -1682,7 +1661,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                       setEventSearchKeyword(e.target.value);
                       setEventCurrentPage(1);
                     }}
-                    placeholder="事件名称"
+                    placeholder="事件名称 / 子系统 / 设备"
                     className="w-full bg-[#030a1c] border border-[#1b448a] rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
@@ -1748,12 +1727,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
                     {(() => {
-                      const filtered = eventList.filter(e => {
-                        if (eventSearchKeyword.trim() !== '' && !e.name.toLowerCase().includes(eventSearchKeyword.toLowerCase())) {
-                          return false;
-                        }
-                        return true;
-                      });
+                      const filtered = filteredEventList;
                       const paginated = filtered.slice((eventCurrentPage - 1) * eventPageSize, eventCurrentPage * eventPageSize);
 
                       if (paginated.length > 0) {
@@ -1833,7 +1807,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
               {/* Pagination Footer - 每页显示10条 */}
               <div className="p-3 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between gap-3 text-xs font-sans text-slate-400">
                 <div className="flex items-center gap-2">
-                  <span>共 <strong className="text-cyan-300">{eventList.length}</strong> 条记录</span>
+                  <span>共 <strong className="text-cyan-300">{filteredEventList.length}</strong> 条记录</span>
                   <span className="text-slate-600">|</span>
                   <span className="px-2 py-0.5 bg-[#081a3d] border border-[#1b448a] rounded text-slate-300 font-mono">
                     每页显示 10 条
@@ -1849,7 +1823,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   
-                  {Array.from({ length: Math.ceil(eventList.length / eventPageSize) || 1 }, (_, i) => i + 1).map((p) => (
+                  {Array.from({ length: Math.ceil(filteredEventList.length / eventPageSize) || 1 }, (_, i) => i + 1).map((p) => (
                     <button
                       key={p}
                       onClick={() => setEventCurrentPage(p)}
@@ -1864,8 +1838,8 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   ))}
 
                   <button
-                    disabled={eventCurrentPage >= (Math.ceil(eventList.length / eventPageSize) || 1)}
-                    onClick={() => setEventCurrentPage(prev => Math.min(prev + 1, Math.ceil(eventList.length / eventPageSize) || 1))}
+                    disabled={eventCurrentPage >= (Math.ceil(filteredEventList.length / eventPageSize) || 1)}
+                    onClick={() => setEventCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredEventList.length / eventPageSize) || 1))}
                     className="px-2.5 py-1 rounded bg-[#081b40] border border-[#133063] text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-cyan-900/40 cursor-pointer"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1884,13 +1858,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
             
             {/* 页面左侧告警大类树 (In-page Left Alarm Category Tree Panel) */}
             <div className="w-52 bg-[#06122d] border border-cyan-500/40 rounded-xl p-3 shrink-0 space-y-2 text-xs">
-              {[
-                { group: '安防告警', alarms: ['人员黑名单告警', '车辆黑名单告警', '入侵告警', '周界告警', '消防告警', '液位告警'] },
-                { group: '设备告警', alarms: ['故障告警', '离线告警', '异常告警'] },
-                { group: '环境告警', alarms: ['温度告警', '湿度告警', '水浸告警', '水污染告警', '大气污染告警', '空气质量告警'] },
-                { group: '能耗告警', alarms: ['能耗超标告警'] },
-                { group: '业务告警', alarms: ['摊位越界告警', '资产越界告警', '车位占用告警', '停车压力告警'] }
-              ].map((grp) => {
+              {ALARM_CATEGORY_GROUPS.map((grp) => {
                 const isGroupExpanded = alarmTreeExpanded[grp.group];
                 return (
                   <div key={grp.group} className="space-y-1">
@@ -1915,44 +1883,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                               onClick={() => {
                                 setActiveAlarmSetting(alm);
                                 setAlarmSettingPage(1);
-                                const configs: Record<string, any> = {
-                                  '人员黑名单告警': { start: '9:00', end: '23:00', mode: '消息提示', desc: '请结合视频监控与门禁系统联动实时核查人员出入合规性', events: [
-                                    { id: 'ae-1', name: '视频监控人员黑名单', subsystem: '视频监控', deviceType: '安防摄像头', monitorVal: '告警值', desc: '抓拍到黑名单库中人员出没', selected: false },
-                                    { id: 'ae-2', name: '门禁人员黑名单', subsystem: '门禁系统', deviceType: '门禁控制器', monitorVal: '告警值', desc: '黑名单人员刷卡尝试通行', selected: false },
-                                  ]},
-                                  '车辆黑名单告警': { start: '0:00', end: '24:00', mode: '消息提示', desc: '车牌自动抓拍比对黑名单车辆并触发道闸拦截', events: [
-                                    { id: 've-1', name: '东门车辆黑名单抓拍', subsystem: '停车场系统', deviceType: '车牌抓拍机', monitorVal: '车牌号比对', desc: '黑名单车辆尝试驶入园区', selected: false },
-                                    { id: 've-2', name: '地库入口黑名单告警', subsystem: '停车场系统', deviceType: '抓拍一体机', monitorVal: '匹配度', desc: '地库入口识别到涉案车辆', selected: false },
-                                  ]},
-                                  '故障告警': { start: '0:00', end: '24:00', mode: '消息提示', desc: '监控机电设备运行状态，故障代码触发自动抢修派单', events: [
-                                    { id: 'fe-1', name: '冷水机组压缩机故障', subsystem: '冷热源', deviceType: '冷水主机', monitorVal: '故障代码', desc: '压缩机排气温度过高过载跳闸', selected: false },
-                                    { id: 'fe-2', name: '消防泵变频器过流', subsystem: '给排水', deviceType: '变频柜', monitorVal: '过流保护', desc: '消防水泵驱动器短路报警', selected: false },
-                                    { id: 'fe-3', name: '高压开关柜SF6气压低', subsystem: '变配电', deviceType: '高压柜', monitorVal: '气压监测', desc: '10kV开关柜SF6微漏告警', selected: false },
-                                  ]},
-                                  '离线告警': { start: '0:00', end: '24:00', mode: '消息提示', desc: '实时监测物联网通信心跳，设备失联触发离线告警', events: [
-                                    { id: 'ofe-1', name: '弱电间交换机离线', subsystem: '视频监控', deviceType: '核心交换机', monitorVal: '心跳丢包', desc: '设备连续丢包超过5分钟无响应', selected: false },
-                                    { id: 'ofe-2', name: '物联网网关箱掉线', subsystem: '环境监测', deviceType: '网关通信箱', monitorVal: '离线状态', desc: '网关模块电源中断或光纤断开', selected: false },
-                                  ]},
-                                  '异常告警': { start: '0:00', end: '24:00', mode: '消息提示', desc: '基于预测性维护诊断设备运行偏离与健康度', events: [
-                                    { id: 'abe-1', name: '循环泵轴承振动超标', subsystem: '冷热源', deviceType: '水泵', monitorVal: '振动速度', desc: '电机轴承磨损异响建议保养', selected: false },
-                                    { id: 'abe-2', name: '变压器绕组温升偏高', subsystem: '变配电', deviceType: '干式变压器', monitorVal: '绕组温度', desc: '负荷偏高需注意散热', selected: false },
-                                  ]},
-                                  '温度告警': { start: '8:00', end: '20:00', mode: '消息提示', desc: '监控机房及办公区温湿度传感器超限预警', events: [
-                                    { id: 'tme-1', name: '3F机房温度过高告警', subsystem: '环境监测', deviceType: '温湿度传感器', monitorVal: '环境温度', desc: '机房局部温度超过32°C上限', selected: false },
-                                  ]},
-                                  '能耗超标告警': { start: '0:00', end: '24:00', mode: '消息提示', desc: '对园区楼栋与分项计量电表进行能耗限额监测', events: [
-                                    { id: 'ene-1', name: '地下车库照明能耗超标', subsystem: '智慧照明', deviceType: '智能电表', monitorVal: '实时功率', desc: 'B1照明回路用电量超出额定限额54%', selected: false },
-                                  ]}
-                                };
-                                const cfg = configs[alm] || {
-                                  start: '9:00',
-                                  end: '22:00',
-                                  mode: '消息提示',
-                                  desc: `请对 [${alm}] 设定监控规则与联动响应参数`,
-                                  events: [
-                                    { id: `gen-${Date.now()}-1`, name: `${alm}监测点01`, subsystem: '综合管理', deviceType: '智能终端', monitorVal: '告警阈值', desc: `${alm}触发条件检查`, selected: false }
-                                  ]
-                                };
+                                const cfg = getAlarmSettingConfig(alm);
                                 setAlarmStartTime(cfg.start);
                                 setAlarmEndTime(cfg.end);
                                 setAlarmNotifyMode(cfg.mode);
@@ -2057,7 +1988,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   <div className="flex items-center gap-2">
                     <button 
                       onClick={() => {
-                        const newEvt = {
+                        const newEvt: AlarmSettingEvent = {
                           id: `ae-${Date.now()}`,
                           name: `${activeAlarmSetting}监测项0${alarmEvents.length + 1}`,
                           subsystem: '视频监控',
@@ -2088,6 +2019,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     >
                       删除
                     </button>
+                    <span className="text-slate-400">已勾选 <strong className="text-cyan-300">{alarmEventSummary.selectedCount}</strong> / 共 {alarmEventSummary.total} 项监测事件（涉及 {alarmEventSummary.subsystemCount} 个子系统）</span>
                   </div>
                 </div>
 
@@ -2149,7 +2081,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   >
                     上一页
                   </button>
-                  {[1, 2, 3, 4].map(p => (
+                  {Array.from({ length: alarmSettingTotalPages }, (_, i) => i + 1).map(p => (
                     <button
                       key={p}
                       onClick={() => setAlarmSettingPage(p)}
@@ -2160,18 +2092,9 @@ export const SystemView: React.FC<SystemViewProps> = ({
                       {p}
                     </button>
                   ))}
-                  <span className="px-2 text-slate-500">...</span>
-                  <button
-                    onClick={() => setAlarmSettingPage(8)}
-                    className={`px-3 py-1 rounded font-bold cursor-pointer ${
-                      alarmSettingPage === 8 ? 'bg-cyan-600 text-white shadow' : 'bg-[#081b40] border border-[#133063] text-slate-300 hover:bg-[#0d2a63]'
-                    }`}
-                  >
-                    8
-                  </button>
                   <button 
-                    disabled={alarmSettingPage === 8}
-                    onClick={() => setAlarmSettingPage(prev => Math.min(prev + 1, 8))}
+                    disabled={alarmSettingPage >= alarmSettingTotalPages}
+                    onClick={() => setAlarmSettingPage(prev => Math.min(prev + 1, alarmSettingTotalPages))}
                     className="px-3 py-1 bg-[#081b40] border border-[#133063] rounded text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-cyan-900/40 cursor-pointer font-sans"
                   >
                     下一页
@@ -2210,7 +2133,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
               <div className="p-4 rounded-xl bg-[#06122d] border border-cyan-500/40 shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">联动策略总数</div>
-                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{linkageConfigs.length}</div>
+                  <div className="text-2xl font-bold font-mono text-cyan-300 mt-1">{linkageSummary.total}</div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.4)]">
                   <BellRing className="w-5 h-5 animate-pulse" />
@@ -2220,7 +2143,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
               <div className="p-4 rounded-xl bg-[#06122d] border border-cyan-500/40 shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">启用</div>
-                  <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">{linkageConfigs.filter(l => l.isEnabled).length}</div>
+                  <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">{linkageSummary.enabledCount}</div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)]">
                   <Monitor className="w-5 h-5" />
@@ -2230,7 +2153,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
               <div className="p-4 rounded-xl bg-[#06122d] border border-cyan-500/40 shadow-xl flex items-center justify-between">
                 <div>
                   <div className="text-xs text-slate-400 font-bold">停用</div>
-                  <div className="text-2xl font-bold font-mono text-slate-400 mt-1">{linkageConfigs.filter(l => !l.isEnabled).length}</div>
+                  <div className="text-2xl font-bold font-mono text-slate-400 mt-1">{linkageSummary.disabledCount}</div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400">
                   <MonitorOff className="w-5 h-5" />
@@ -2249,7 +2172,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     setLinkageSearchKeyword(e.target.value);
                     setLinkageCurrentPage(1);
                   }}
-                  placeholder="联动策略名称"
+                  placeholder="策略名称 / 子系统 / 告警类型"
                   className="w-56 bg-[#030a1c] border border-[#1b448a] rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
                 />
                 <button
@@ -2309,12 +2232,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-[#133063]">
                     {(() => {
-                      const filtered = linkageConfigs.filter(l => {
-                        if (linkageSearchKeyword.trim() !== '' && !l.name.toLowerCase().includes(linkageSearchKeyword.toLowerCase())) {
-                          return false;
-                        }
-                        return true;
-                      });
+                      const filtered = filteredLinkageConfigs;
                       const paginated = filtered.slice((linkageCurrentPage - 1) * linkagePageSize, linkageCurrentPage * linkagePageSize);
 
                       if (paginated.length > 0) {
@@ -2387,7 +2305,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
               {/* Pagination Footer */}
               <div className="p-3 bg-[#040e24] border-t border-[#133063] flex flex-wrap items-center justify-between gap-3 text-xs font-sans text-slate-400">
                 <div className="flex items-center gap-2">
-                  <span>总共 <strong className="text-cyan-300">{linkageConfigs.length}</strong> 条</span>
+                  <span>总共 <strong className="text-cyan-300">{filteredLinkageConfigs.length}</strong> 条</span>
                   <span className="text-slate-600">|</span>
                   <span className="px-2 py-0.5 bg-[#081a3d] border border-[#1b448a] rounded text-slate-300 font-mono">
                     每页显示 10 条
@@ -2403,7 +2321,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     上一页
                   </button>
                   
-                  {Array.from({ length: Math.ceil(linkageConfigs.length / linkagePageSize) || 1 }, (_, i) => i + 1).map((p) => (
+                  {Array.from({ length: Math.ceil(filteredLinkageConfigs.length / linkagePageSize) || 1 }, (_, i) => i + 1).map((p) => (
                     <button
                       key={p}
                       onClick={() => setLinkageCurrentPage(p)}
@@ -2418,8 +2336,8 @@ export const SystemView: React.FC<SystemViewProps> = ({
                   ))}
 
                   <button
-                    disabled={linkageCurrentPage >= (Math.ceil(linkageConfigs.length / linkagePageSize) || 1)}
-                    onClick={() => setLinkageCurrentPage(prev => Math.min(prev + 1, Math.ceil(linkageConfigs.length / linkagePageSize) || 1))}
+                    disabled={linkageCurrentPage >= (Math.ceil(filteredLinkageConfigs.length / linkagePageSize) || 1)}
+                    onClick={() => setLinkageCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredLinkageConfigs.length / linkagePageSize) || 1))}
                     className="px-2.5 py-1 rounded bg-[#081b40] border border-[#133063] text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-cyan-900/40 cursor-pointer"
                   >
                     下一页
@@ -4102,7 +4020,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     triggerToast('请填写事件名称！');
                     return;
                   }
-                  const newEvt = {
+                  const newEvt: SystemEventRule = {
                     id: `evt-${Date.now()}`,
                     name: formEventName,
                     subsystem: formEventSub,
@@ -4600,7 +4518,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                     triggerToast('请填写联动策略名称！');
                     return;
                   }
-                  const newLink = {
+                  const newLink: LinkageConfig = {
                     id: `lnk-${Date.now()}`,
                     name: formLinkName,
                     subsystem: formLinkSubsystem,
@@ -4848,7 +4766,7 @@ export const SystemView: React.FC<SystemViewProps> = ({
                 <button 
                   onClick={() => {
                     if (activeLinkageStrategy) {
-                      setLinkageConfigs(prev => prev.map(l => l.id === activeLinkageStrategy.id ? { ...l, isEnabled: linkageStrategyEnabled, status: linkageStrategyEnabled ? '启用' : '停用' } : l));
+                      setLinkageConfigs(prev => prev.map(l => l.id === activeLinkageStrategy.id ? { ...l, isEnabled: linkageStrategyEnabled, status: (linkageStrategyEnabled ? '启用' : '停用') as LinkageConfig['status'] } : l));
                     }
                     setIsLinkageDeviceModalOpen(false);
                     triggerToast('已保存联动设备及联动动作策略');
