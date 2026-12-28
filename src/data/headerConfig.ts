@@ -3,7 +3,7 @@
  * 及处置可选状态集中维护，组件只负责渲染与交互状态。
  * 指数等级与告警角标由数据推导，不再在组件里写死。
  */
-import type { AlarmHandleConfig, AlarmItem, HeaderConfig } from '../types/ibms';
+import type { AlarmHandleConfig, AlarmItem, AlarmLevel, AlarmLevelTone, HeaderConfig } from '../types/ibms';
 
 export const HEADER_CONFIG: HeaderConfig = {
   title: '园区智能管控系统',
@@ -44,6 +44,26 @@ export const ALARM_HANDLE_CONFIG: AlarmHandleConfig = {
   submitLabel: '提交处置结论',
   submittingLabel: '保存中...',
   submitDelayMs: 400,
+};
+
+/** 告警级别色调：紧急红、重要琥珀、次要与提示蓝，图标与徽标共用。 */
+export const ALARM_LEVEL_TONES: Record<AlarmLevel, AlarmLevelTone> = {
+  紧急: {
+    iconClass: 'text-red-400',
+    badgeClass: 'bg-red-500/20 text-red-300 border border-red-500/40',
+  },
+  重要: {
+    iconClass: 'text-amber-400',
+    badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+  },
+  次要: {
+    iconClass: 'text-blue-400',
+    badgeClass: 'bg-blue-500/20 text-blue-300 border border-blue-500/40',
+  },
+  提示: {
+    iconClass: 'text-blue-400',
+    badgeClass: 'bg-blue-500/20 text-blue-300 border border-blue-500/40',
+  },
 };
 
 /** 指数等级：90 及以上为优，75 及以上为良，60 及以上为中，其余为差。 */

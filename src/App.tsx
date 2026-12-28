@@ -18,6 +18,7 @@ import {
   INITIAL_USERS, 
   INITIAL_SYSTEM_PARAMS 
 } from './data/mockData';
+import { APP_RUNTIME_CONFIG, formatTimestamp, jitterTelemetryValue } from './data/appConfig';
 import { Header } from './components/Header';
 import { DashboardView } from './views/DashboardView';
 import { GraphicalControlView } from './views/GraphicalControlView';
@@ -32,7 +33,7 @@ import { CreateWorkOrderModal } from './components/CreateWorkOrderModal';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
-  const [currentModule, setCurrentModule] = useState<MainModule>('dashboard');
+  const [currentModule, setCurrentModule] = useState<MainModule>(APP_RUNTIME_CONFIG.defaultModule);
   const [selectedSubsystemFilter, setSelectedSubsystemFilter] = useState<SubsystemType | '全部'>('全部');
 
   // Application Data States
@@ -61,46 +62,40 @@ export default function App() {
   useEffect(() => {
     if (!isSimulating) return;
 
+    const telemetry = APP_RUNTIME_CONFIG.telemetry;
     const interval = setInterval(() => {
       setDevices(prev => prev.map(dev => {
-        if (dev.status === '停机' || dev.status === '离线') return dev;
-        
-        const deltaTemp = (Math.random() - 0.5) * 0.4;
-        const deltaPressure = (Math.random() - 0.5) * 0.02;
-        const deltaPower = (Math.random() - 0.5) * 5;
+        if (telemetry.skippedStatuses.includes(dev.status)) return dev;
 
         return {
           ...dev,
           telemetry: {
             ...dev.telemetry,
-            temp: dev.telemetry.temp !== undefined ? parseFloat((dev.telemetry.temp + deltaTemp).toFixed(1)) : undefined,
-            pressure: dev.telemetry.pressure !== undefined ? parseFloat(Math.max(0.1, dev.telemetry.pressure + deltaPressure).toFixed(2)) : undefined,
-            power: dev.telemetry.power !== undefined ? parseFloat(Math.max(1, dev.telemetry.power + deltaPower).toFixed(1)) : undefined,
+            temp: jitterTelemetryValue(dev.telemetry.temp, telemetry.tempAmplitude, 1),
+            pressure: jitterTelemetryValue(dev.telemetry.pressure, telemetry.pressureAmplitude, 2, telemetry.pressureFloor),
+            power: jitterTelemetryValue(dev.telemetry.power, telemetry.powerAmplitude, 1, telemetry.powerFloor),
           }
         };
       }));
-    }, 4000);
+    }, telemetry.intervalMs);
 
     return () => clearInterval(interval);
   }, [isSimulating]);
 
   // Add an audit log entry helper
   const addAuditLog = (actionType: string, targetModule: string, targetObject: string, details: string) => {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
+    const actor = APP_RUNTIME_CONFIG.auditActor;
     const newLog = {
       id: `log-${Date.now()}`,
-      operator: '陈工 (系统管理员)',
-      role: '超级管理员',
+      operator: actor.operator,
+      role: actor.role,
       actionType,
       targetModule,
       targetObject,
       details,
-      ipAddress: '192.168.10.2',
-      timestamp,
-      result: '成功' as const
+      ipAddress: actor.ipAddress,
+      timestamp: formatTimestamp(),
+      result: actor.result
     };
 
     setAuditLogs(prev => [newLog, ...prev]);
@@ -121,7 +116,7 @@ export default function App() {
           ...a,
           status: newStatus,
           remark: remark || a.remark,
-          recoveryTime: newStatus === '已恢复' ? new Date().toISOString().replace('T', ' ').substring(0, 19) : a.recoveryTime
+          recoveryTime: newStatus === '已恢复' ? formatTimestamp() : a.recoveryTime
         };
       }
       return a;
@@ -142,9 +137,9 @@ export default function App() {
       deviceCode: alarm.deviceCode,
       deviceName: alarm.deviceName,
       location: alarm.location,
-      priority: alarm.level === '紧急' ? '特急' : alarm.level === '重要' ? '紧急' : '普通',
+      priority: APP_RUNTIME_CONFIG.alarmWorkOrderPriority[alarm.level],
       description: `针对告警 [${alarm.code}] 现场处置：${alarm.content}`,
-      assignee: alarm.assignee || '张海波 (暖通工程师)'
+      assignee: alarm.assignee || APP_RUNTIME_CONFIG.defaultAlarmAssignee
     });
     setIsCreateWorkOrderOpen(true);
   };
@@ -158,7 +153,7 @@ export default function App() {
       deviceCode: device.code,
       deviceName: device.name,
       location: device.location,
-      priority: device.status === '告警' ? '紧急' : '普通',
+      priority: device.status === '告警' ? APP_RUNTIME_CONFIG.deviceAlarmPriority : APP_RUNTIME_CONFIG.deviceNormalPriority,
       description: `设备处于 ${device.status} 状态，需现场排查机械与电气控制系统。`,
       assignee: device.manager
     });
@@ -188,7 +183,7 @@ export default function App() {
         return {
           ...w,
           status: nextStatus,
-          finishTime: nextStatus === '已完成' ? new Date().toISOString().replace('T', ' ').substring(0, 19) : w.finishTime
+          finishTime: nextStatus === '已完成' ? formatTimestamp() : w.finishTime
         };
       }
       return w;
@@ -238,9 +233,7 @@ export default function App() {
 
   // Trigger Rule Simulation
   const handleTriggerRuleSimulation = (rule: LinkageRule) => {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const timeStr = formatTimestamp();
 
     setRules(prev => prev.map(r => {
       if (r.id === rule.id) {
@@ -260,7 +253,7 @@ export default function App() {
   const handleBatchConfirmAlarms = () => {
     setAlarms(prev => prev.map(a => {
       if (a.status === '未确认') {
-        return { ...a, status: '处理中', remark: '值班工程师批量一键确认' };
+        return { ...a, status: APP_RUNTIME_CONFIG.batchConfirmStatus, remark: APP_RUNTIME_CONFIG.batchConfirmRemark };
       }
       return a;
     }));
@@ -282,12 +275,13 @@ export default function App() {
   // Refresh data action
   const handleRefreshData = () => {
     // Oscillate telemetry
+    const telemetry = APP_RUNTIME_CONFIG.telemetry;
     setDevices(prev => prev.map(d => ({
       ...d,
       telemetry: {
         ...d.telemetry,
-        temp: d.telemetry.temp ? parseFloat((d.telemetry.temp + (Math.random() - 0.5) * 0.3).toFixed(1)) : undefined,
-        power: d.telemetry.power ? parseFloat((d.telemetry.power + (Math.random() - 0.5) * 4).toFixed(1)) : undefined
+        temp: jitterTelemetryValue(d.telemetry.temp, telemetry.refreshTempAmplitude, 1),
+        power: jitterTelemetryValue(d.telemetry.power, telemetry.refreshPowerAmplitude, 1)
       }
     })));
   };
@@ -300,7 +294,7 @@ export default function App() {
       <LoginView
         onLogin={() => {
           setIsLoggedIn(true);
-          setCurrentModule('dashboard');
+          setCurrentModule(APP_RUNTIME_CONFIG.defaultModule);
         }}
       />
     );
@@ -318,7 +312,7 @@ export default function App() {
         onToggleSimulation={() => setIsSimulating(!isSimulating)}
         onOpenFireAlarmModal={() => {
           setIsFireAlarmActive(true);
-          setCurrentModule('dashboard');
+          setCurrentModule(APP_RUNTIME_CONFIG.defaultModule);
         }}
         isFireAlarmActive={isFireAlarmActive}
         onLogout={() => setIsLoggedIn(false)}

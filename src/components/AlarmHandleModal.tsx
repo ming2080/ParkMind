@@ -12,7 +12,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { AlarmItem, AlarmStatus } from '../types/ibms';
-import { ALARM_HANDLE_CONFIG } from '../data/headerConfig';
+import { ALARM_HANDLE_CONFIG, ALARM_LEVEL_TONES } from '../data/headerConfig';
 
 interface AlarmHandleModalProps {
   alarm: AlarmItem | null;
@@ -50,11 +50,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/40">
           <div className="flex items-center gap-2.5">
-            <ShieldAlert className={`w-5 h-5 ${
-              alarm.level === '紧急' ? 'text-red-400' :
-              alarm.level === '重要' ? 'text-amber-400' :
-              'text-blue-400'
-            }`} />
+            <ShieldAlert className={`w-5 h-5 ${ALARM_LEVEL_TONES[alarm.level].iconClass}`} />
             <div>
               <div className="text-base font-bold text-white flex items-center gap-2">
                 <span>{ALARM_HANDLE_CONFIG.title}</span>
@@ -75,11 +71,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
           {/* Card info */}
           <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                alarm.level === '紧急' ? 'bg-red-500/20 text-red-300 border border-red-500/40' :
-                alarm.level === '重要' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
-                'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-              }`}>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded ${ALARM_LEVEL_TONES[alarm.level].badgeClass}`}>
                 {alarm.level}告警 · {alarm.subsystem}
               </span>
               <span className="text-xs text-slate-400 font-mono flex items-center gap-1">

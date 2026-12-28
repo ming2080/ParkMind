@@ -1078,6 +1078,46 @@ export interface AlarmHandleConfig {
   submitDelayMs: number;
 }
 
+// 告警级别色调（处置弹窗图标与级别徽标共用同一映射）
+export interface AlarmLevelTone {
+  iconClass: string;
+  badgeClass: string;
+}
+
+// 遥测波动模拟参数（定时波动与手动刷新共用幅度口径）
+export interface TelemetrySimulationConfig {
+  intervalMs: number;          // 定时波动间隔
+  skippedStatuses: DeviceStatus[]; // 不参与波动的设备状态
+  tempAmplitude: number;       // 温度单次波动幅度 ℃
+  pressureAmplitude: number;   // 压力单次波动幅度 MPa
+  pressureFloor: number;       // 压力下限 MPa
+  powerAmplitude: number;      // 功率单次波动幅度 kW
+  powerFloor: number;          // 功率下限 kW
+  refreshTempAmplitude: number;  // 手动刷新温度波动幅度 ℃
+  refreshPowerAmplitude: number; // 手动刷新功率波动幅度 kW
+}
+
+// 审计日志操作人（应用内各动作统一记账口径）
+export interface AuditActorConfig {
+  operator: string;
+  role: string;
+  ipAddress: string;
+  result: AuditLog['result'];
+}
+
+// 应用运行时配置（默认模块、遥测模拟、审计与告警转工单映射）
+export interface AppRuntimeConfig {
+  defaultModule: MainModule;   // 登录后与火警定位默认进入的模块
+  telemetry: TelemetrySimulationConfig;
+  auditActor: AuditActorConfig;
+  alarmWorkOrderPriority: Record<AlarmLevel, WorkOrderPriority>; // 告警级别转工单优先级
+  defaultAlarmAssignee: string;  // 告警未指定责任人时的默认派单人
+  deviceAlarmPriority: WorkOrderPriority;  // 告警状态设备报修优先级
+  deviceNormalPriority: WorkOrderPriority; // 非告警状态设备报修优先级
+  batchConfirmStatus: AlarmStatus; // 批量确认后告警状态
+  batchConfirmRemark: string;      // 批量确认备注
+}
+
 // 工单优先级色调（弹窗按色调映射按钮样式）
 export type WorkOrderPriorityTone = 'danger' | 'warning' | 'primary';
 
