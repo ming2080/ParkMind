@@ -1436,3 +1436,18 @@ export interface LinkageSummary {
   disabledCount: number;
   alarmTypeCount: number;
 }
+
+// 设备自控侧栏导航分组（图标以键标识，页面映射为图标组件）
+export interface AutomationNavCategory {
+  id: string;
+  name: string;
+  icon: 'wind' | 'sun';
+  defaultItem: string;
+  items: string[];
+}
+
+// 设备自控侧栏汇总（分组数与三级菜单总数由配置推导）
+export interface AutomationNavSummary {
+  categoryCount: number;
+  itemCount: number;
+}

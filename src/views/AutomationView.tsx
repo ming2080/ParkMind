@@ -60,6 +60,12 @@ import {
   filterCyclePlans,
   summarizeCyclePlans,
 } from '../data/automationModes';
+import {
+  AUTOMATION_NAV_CATEGORIES,
+  DEFAULT_AUTOMATION_CATEGORY,
+  DEFAULT_AUTOMATION_ITEM,
+  summarizeAutomationNav,
+} from '../data/automationNav';
 
 interface AutomationViewProps {
   modes: OperationMode[];
@@ -83,10 +89,12 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
   onTriggerRuleSimulation
 }) => {
   // Left menu states: 
-  const [activeSubsystem, setActiveSubsystem] = useState<string>('暖通空调');
-  const [activeTertiaryItem, setActiveTertiaryItem] = useState<string>('组合式空调');
-  const [isHvacExpanded, setIsHvacExpanded] = useState<boolean>(true);
-  const [isLightingExpanded, setIsLightingExpanded] = useState<boolean>(true);
+  const [activeSubsystem, setActiveSubsystem] = useState<string>(DEFAULT_AUTOMATION_CATEGORY.name);
+  const [activeTertiaryItem, setActiveTertiaryItem] = useState<string>(DEFAULT_AUTOMATION_ITEM);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(
+    () => Object.fromEntries(AUTOMATION_NAV_CATEGORIES.map((category) => [category.id, true])),
+  );
+  const automationNavSummary = useMemo(() => summarizeAutomationNav(), []);
 
   // Mode Management States (Matching image_ae041ec0.png)
   const [activeModeCard, setActiveModeCard] = useState<string>('mode-1');
@@ -231,104 +239,62 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
             <Cpu className="w-4 h-4 text-cyan-400" />
             <span>设备自控系统 (BAS)</span>
           </span>
-          <span className="text-[10px] text-cyan-400 font-mono">5个子菜单</span>
+          <span className="text-[10px] text-cyan-400 font-mono">{automationNavSummary.itemCount}个子菜单</span>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-          
-          {/* Category 1: 暖通空调 (HVAC) */}
-          <div className="space-y-0.5">
-            <button
-              onClick={() => {
-                setActiveSubsystem('暖通空调');
-                setIsHvacExpanded(!isHvacExpanded);
-              }}
-              className={`w-full px-3 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-between border ${
-                activeSubsystem === '暖通空调'
-                  ? 'bg-gradient-to-r from-[#0050b3] via-[#006d77] to-[#003a8c] text-white border-cyan-400 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
-                  : 'bg-[#081b42]/70 hover:bg-[#0c265e] text-slate-300 hover:text-white border-[#15386f]'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Wind className="w-4 h-4 text-teal-300" />
-                <span>暖通空调</span>
+          {AUTOMATION_NAV_CATEGORIES.map((category) => {
+            const isExpanded = expandedCategories[category.id] ?? true;
+            const CategoryIcon = category.icon === 'sun' ? Sun : Wind;
+            return (
+              <div key={category.id} className="space-y-0.5">
+                <button
+                  onClick={() => {
+                    setActiveSubsystem(category.name);
+                    setExpandedCategories((prev) => ({ ...prev, [category.id]: !isExpanded }));
+                    if (category.id !== DEFAULT_AUTOMATION_CATEGORY.id) {
+                      setActiveTertiaryItem(category.defaultItem);
+                    }
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-between border ${
+                    activeSubsystem === category.name
+                      ? 'bg-gradient-to-r from-[#0050b3] via-[#006d77] to-[#003a8c] text-white border-cyan-400 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
+                      : 'bg-[#081b42]/70 hover:bg-[#0c265e] text-slate-300 hover:text-white border-[#15386f]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <CategoryIcon className={`w-4 h-4 ${category.icon === 'sun' ? 'text-amber-300' : 'text-teal-300'}`} />
+                    <span>{category.name}</span>
+                  </div>
+                  {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-cyan-300" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
+                </button>
+                {isExpanded && (
+                  <div className="pl-6 space-y-1 border-l-2 border-[#163a76] ml-4 my-1">
+                    {category.items.map((tert) => {
+                      const isActive = activeSubsystem === category.name && activeTertiaryItem === tert;
+                      return (
+                        <button
+                          key={tert}
+                          onClick={() => {
+                            setActiveSubsystem(category.name);
+                            setActiveTertiaryItem(tert);
+                          }}
+                          className={`w-full text-left px-3 py-1.5 rounded text-xs font-semibold transition-all flex items-center justify-between ${
+                            isActive
+                              ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-black shadow-[0_0_10px_rgba(6,182,212,0.6)] border-l-4 border-cyan-300'
+                              : 'text-slate-400 hover:text-white hover:bg-[#0c285e]'
+                          }`}
+                        >
+                          <span>{tert}</span>
+                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-              {isHvacExpanded ? <ChevronDown className="w-3.5 h-3.5 text-cyan-300" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
-            </button>
-
-            {/* Tertiary Subitems for 暖通空调 */}
-            {isHvacExpanded && (
-              <div className="pl-6 space-y-1 border-l-2 border-[#163a76] ml-4 my-1">
-                {['组合式空调', '新风机', '送风机', '排风机'].map((tert) => {
-                  const isActive = activeSubsystem === '暖通空调' && activeTertiaryItem === tert;
-                  return (
-                    <button
-                      key={tert}
-                      onClick={() => {
-                        setActiveSubsystem('暖通空调');
-                        setActiveTertiaryItem(tert);
-                      }}
-                      className={`w-full text-left px-3 py-1.5 rounded text-xs font-semibold transition-all flex items-center justify-between ${
-                        isActive
-                          ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-black shadow-[0_0_10px_rgba(6,182,212,0.6)] border-l-4 border-cyan-300'
-                          : 'text-slate-400 hover:text-white hover:bg-[#0c285e]'
-                      }`}
-                    >
-                      <span>{tert}</span>
-                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Category 2: 智慧照明 (Smart Lighting) */}
-          <div className="space-y-0.5">
-            <button
-              onClick={() => {
-                setActiveSubsystem('智慧照明');
-                setIsLightingExpanded(!isLightingExpanded);
-                setActiveTertiaryItem('室内照明');
-              }}
-              className={`w-full px-3 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-between border ${
-                activeSubsystem === '智慧照明'
-                  ? 'bg-gradient-to-r from-[#0050b3] via-[#006d77] to-[#003a8c] text-white border-cyan-400 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
-                  : 'bg-[#081b42]/70 hover:bg-[#0c265e] text-slate-300 hover:text-white border-[#15386f]'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Sun className="w-4 h-4 text-amber-300" />
-                <span>智慧照明</span>
-              </div>
-              {isLightingExpanded ? <ChevronDown className="w-3.5 h-3.5 text-cyan-300" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
-            </button>
-
-            {isLightingExpanded && (
-              <div className="pl-6 space-y-1 border-l-2 border-[#163a76] ml-4 my-1">
-                {['室内照明'].map((tert) => {
-                  const isActive = activeSubsystem === '智慧照明' && activeTertiaryItem === tert;
-                  return (
-                    <button
-                      key={tert}
-                      onClick={() => {
-                        setActiveSubsystem('智慧照明');
-                        setActiveTertiaryItem(tert);
-                      }}
-                      className={`w-full text-left px-3 py-1.5 rounded text-xs font-semibold transition-all flex items-center justify-between ${
-                        isActive
-                          ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-black shadow-[0_0_10px_rgba(6,182,212,0.6)] border-l-4 border-cyan-300'
-                          : 'text-slate-400 hover:text-white hover:bg-[#0c285e]'
-                      }`}
-                    >
-                      <span>{tert}</span>
-                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+            );
+          })}
         </div>
       </aside>
 
