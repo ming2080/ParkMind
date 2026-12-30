@@ -15,11 +15,14 @@ import {
 import {
   WORK_ORDER_ASSIGNEES,
   WORK_ORDER_FORM_DEFAULTS,
+  WORK_ORDER_FORM_FIELDS,
+  WORK_ORDER_FORM_TEXT,
   WORK_ORDER_PRIORITIES,
   WORK_ORDER_TYPES,
   getRecommendedAssignee,
   getWorkOrderSubsystemOptions,
 } from '../data/workOrderForm';
+import { getFormField, summarizeFormProgress } from '../data/formProgress';
 
 const PRIORITY_ACTIVE_CLASS: Record<WorkOrderPriorityTone, string> = {
   danger: 'bg-red-600 text-white border-red-500',
@@ -69,6 +72,11 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
     subsystemOptions.find((item) => item.subsystem === subsystem)
       ?.recommendedAssignee ?? getRecommendedAssignee(subsystem);
 
+  const field = (id: string) => getFormField(WORK_ORDER_FORM_FIELDS, id);
+  const progress = summarizeFormProgress(WORK_ORDER_FORM_FIELDS, {
+    title, type, subsystem, deviceCode, deviceName, location, priority, assignee, description,
+  });
+
   // 切换所属系统时联动匹配该系统的推荐责任工程师，仍可再手动改选
   const handleSubsystemChange = (next: SubsystemType) => {
     setSubsystem(next);
@@ -77,12 +85,12 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) {
-      setErrorMsg(WORK_ORDER_FORM_DEFAULTS.titleRequiredMessage);
-      return;
-    }
-    if (!deviceName.trim()) {
-      setErrorMsg(WORK_ORDER_FORM_DEFAULTS.deviceNameRequiredMessage);
+    if (!progress.requiredComplete) {
+      setErrorMsg(
+        progress.missingRequiredLabels[0] === field('title').label
+          ? WORK_ORDER_FORM_DEFAULTS.titleRequiredMessage
+          : WORK_ORDER_FORM_DEFAULTS.deviceNameRequiredMessage,
+      );
       return;
     }
 
@@ -120,7 +128,7 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
         <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/40">
           <div className="flex items-center gap-2.5">
             <Wrench className="w-5 h-5 text-blue-400" />
-            <span className="text-base font-bold text-white">派发运维维修工单</span>
+            <span className="text-base font-bold text-white">{WORK_ORDER_FORM_TEXT.title}</span>
           </div>
           <button 
             onClick={onClose}
@@ -139,16 +147,30 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
             </div>
           )}
 
+          <div className="flex items-center gap-3 text-[11px] text-slate-400">
+            <span className="shrink-0">
+              {WORK_ORDER_FORM_TEXT.progressLabel} {progress.filled}/{progress.total}
+              {' · '}{WORK_ORDER_FORM_TEXT.requiredLabel} {progress.requiredFilled}/{progress.requiredTotal}
+            </span>
+            <div className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${progress.requiredComplete ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                style={{ width: `${progress.percent}%` }}
+              />
+            </div>
+            <span className="font-mono shrink-0">{progress.percent}%</span>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              工单标题 <span className="text-red-400">*</span>
+              {field('title').label} <span className="text-red-400">*</span>
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：A座3F冷水机组二通调节阀卡死故障检修"
+              placeholder={field('title').placeholder}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -156,7 +178,7 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                工单类型
+                {field('type').label}
               </label>
               <select
                 value={type}
@@ -171,7 +193,7 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                所属系统
+                {field('subsystem').label}
               </label>
               <select
                 value={subsystem}
@@ -190,13 +212,13 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                报修设备编号
+                {field('deviceCode').label}
               </label>
               <input
                 type="text"
                 value={deviceCode}
                 onChange={(e) => setDeviceCode(e.target.value)}
-                placeholder="例如：AHU-A-0301"
+                placeholder={field('deviceCode').placeholder}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               >
               </input>
@@ -204,14 +226,14 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                设备名称 <span className="text-red-400">*</span>
+                {field('deviceName').label} <span className="text-red-400">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
-                placeholder="例如：3F组合式空调处理机组"
+                placeholder={field('deviceName').placeholder}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -219,13 +241,13 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              空间安装位置
+              {field('location').label}
             </label>
             <input
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="例如：A座研发大楼 3层 东南空调机房"
+              placeholder={field('location').placeholder}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -233,7 +255,7 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                工单优先级
+                {field('priority').label}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {WORK_ORDER_PRIORITIES.map(({ priority: item, tone }) => (
@@ -255,7 +277,7 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                指派责任工程师 / 班组
+                {field('assignee').label}
               </label>
               <select
                 value={assignee}
@@ -275,32 +297,37 @@ export const CreateWorkOrderModal: React.FC<CreateWorkOrderModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              故障具体现象与处置要求
+              {field('description').label}
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="请详细描述现场异常现象、已尝试的排查措施或需携带的备件..."
+              placeholder={field('description').placeholder}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
 
           {/* Footer inside form */}
           <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+            {!progress.requiredComplete && (
+              <span className="mr-auto text-[11px] text-amber-300">
+                {WORK_ORDER_FORM_TEXT.missingPrefix}{progress.missingRequiredLabels.join('、')}
+              </span>
+            )}
             <button
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
             >
-              取消
+              {WORK_ORDER_FORM_TEXT.cancelLabel}
             </button>
             <button
               type="submit"
               className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-lg shadow-blue-600/30 transition-all"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>立即派发工单</span>
+              <span>{WORK_ORDER_FORM_TEXT.submitLabel}</span>
             </button>
           </div>
         </form>

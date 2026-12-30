@@ -5,6 +5,7 @@
  * 自动匹配；初始系统不在可选清单内时补一条，避免下拉无选中项。
  */
 import type {
+  FormFieldConfig,
   SubsystemType,
   WorkOrderFormDefaults,
   WorkOrderPriorityOption,
@@ -56,6 +57,28 @@ export const WORK_ORDER_FORM_DEFAULTS: WorkOrderFormDefaults = {
   fallbackDescription: '设备巡检/用户报修异常，请现场工程师尽快核查处置。',
   titleRequiredMessage: '请填写工单标题',
   deviceNameRequiredMessage: '请填写报修设备名称',
+};
+
+/** 派单弹窗字段清单：标签、占位与必填口径集中维护，进度由此推导。 */
+export const WORK_ORDER_FORM_FIELDS: FormFieldConfig[] = [
+  { id: 'title', label: '工单标题', placeholder: '例如：A座3F冷水机组二通调节阀卡死故障检修', required: true },
+  { id: 'type', label: '工单类型' },
+  { id: 'subsystem', label: '所属系统' },
+  { id: 'deviceCode', label: '报修设备编号', placeholder: '例如：AHU-A-0301' },
+  { id: 'deviceName', label: '设备名称', placeholder: '例如：3F组合式空调处理机组', required: true },
+  { id: 'location', label: '空间安装位置', placeholder: '例如：A座研发大楼 3层 东南空调机房' },
+  { id: 'priority', label: '工单优先级' },
+  { id: 'assignee', label: '指派责任工程师 / 班组' },
+  { id: 'description', label: '故障具体现象与处置要求', placeholder: '请详细描述现场异常现象、已尝试的排查措施或需携带的备件...' },
+];
+
+export const WORK_ORDER_FORM_TEXT = {
+  title: '派发运维维修工单',
+  progressLabel: '填写进度',
+  requiredLabel: '必填',
+  missingPrefix: '还缺必填：',
+  cancelLabel: '取消',
+  submitLabel: '立即派发工单',
 };
 
 /** 某所属系统的推荐责任工程师；不在清单内时回退到默认系统的推荐人。 */

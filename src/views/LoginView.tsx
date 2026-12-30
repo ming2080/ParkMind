@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Building2, Lock, User, Eye, EyeOff, ShieldCheck, ArrowRight, Zap, Activity, Cpu } from 'lucide-react';
-import { LOGIN_CONFIG, validateLogin } from '../data/loginConfig';
+import { LOGIN_CONFIG, LOGIN_FORM_FIELDS, LOGIN_FORM_TEXT, validateLogin } from '../data/loginConfig';
+import { getFormField, summarizeFormProgress } from '../data/formProgress';
 
 const FOOTER_BADGE_STYLES: Record<string, { icon: typeof ShieldCheck; className: string }> = {
   control: { icon: ShieldCheck, className: 'text-emerald-400' },
@@ -20,6 +21,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showForgotToast, setShowForgotToast] = useState<boolean>(false);
+
+  const usernameField = getFormField(LOGIN_FORM_FIELDS, 'username');
+  const passwordField = getFormField(LOGIN_FORM_FIELDS, 'password');
+  const progress = summarizeFormProgress(LOGIN_FORM_FIELDS, { username, password });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +93,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">{LOGIN_CONFIG.usernameLabel}</label>
+              <label className="text-xs font-semibold text-slate-300">{usernameField.label} <span className="text-red-400">*</span></label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
                   <User className="w-4 h-4" />
@@ -96,8 +101,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                 <input
                   type="text"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={LOGIN_CONFIG.usernamePlaceholder}
+                  onChange={(e) => { setUsername(e.target.value); setErrorMessage(''); }}
+                  placeholder={usernameField.placeholder}
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#081b42]/80 border border-[#133063] text-white text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-mono placeholder:text-slate-500"
                 />
               </div>
@@ -105,7 +110,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
             {/* Password Input */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">{LOGIN_CONFIG.passwordLabel}</label>
+              <label className="text-xs font-semibold text-slate-300">{passwordField.label} <span className="text-red-400">*</span></label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
                   <Lock className="w-4 h-4" />
@@ -113,12 +118,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={LOGIN_CONFIG.passwordPlaceholder}
+                  onChange={(e) => { setPassword(e.target.value); setErrorMessage(''); }}
+                  placeholder={passwordField.placeholder}
                   className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#081b42]/80 border border-[#133063] text-white text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-mono placeholder:text-slate-500"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? LOGIN_FORM_TEXT.hidePasswordLabel : LOGIN_FORM_TEXT.showPasswordLabel}
+                  title={showPassword ? LOGIN_FORM_TEXT.hidePasswordLabel : LOGIN_FORM_TEXT.showPasswordLabel}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-cyan-300 cursor-pointer"
                 >
@@ -126,6 +133,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                 </button>
               </div>
             </div>
+
+            <p className={`text-[11px] ${progress.requiredComplete ? 'text-emerald-400' : 'text-amber-300'}`}>
+              {LOGIN_FORM_TEXT.progressLabel} {progress.requiredFilled}/{progress.requiredTotal}
+              {!progress.requiredComplete && `，还缺：${progress.missingRequiredLabels.join('、')}`}
+            </p>
 
             {/* Options */}
             <div className="flex items-center justify-between text-xs text-slate-300 pt-1">

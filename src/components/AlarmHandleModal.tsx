@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AlarmItem, AlarmStatus } from '../types/ibms';
 import { ALARM_HANDLE_CONFIG, ALARM_LEVEL_TONES } from '../data/headerConfig';
+import { summarizeFormProgress } from '../data/formProgress';
 
 interface AlarmHandleModalProps {
   alarm: AlarmItem | null;
@@ -34,6 +35,14 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<AlarmStatus>(alarm.status);
   const [remark, setRemark] = useState<string>(alarm.remark || '');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const selectedOption = ALARM_HANDLE_CONFIG.statusOptions.find(
+    (option) => option.status === selectedStatus,
+  );
+  const remarkProgress = summarizeFormProgress(
+    [{ id: 'remark', label: ALARM_HANDLE_CONFIG.remarkLabel }],
+    { remark },
+  );
 
   const handleSubmit = () => {
     setIsSubmitting(true);
@@ -100,7 +109,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
                 }}
                 className="text-blue-400 hover:text-blue-300 underline font-medium"
               >
-                在图形组态中定位 &gt;
+                {ALARM_HANDLE_CONFIG.locateLabel}
               </button>
             </div>
           </div>
@@ -108,9 +117,9 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
           {/* Quick convert to Work Order */}
           <div className="p-3.5 rounded-xl bg-blue-950/40 border border-blue-700/40 flex items-center justify-between">
             <div>
-              <div className="text-xs font-bold text-blue-300">联动故障运维工单</div>
+              <div className="text-xs font-bold text-blue-300">{ALARM_HANDLE_CONFIG.convertTitle}</div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                自动提取设备编号、位置及故障现象派发给对应机电维修班组
+                {ALARM_HANDLE_CONFIG.convertDescription}
               </div>
             </div>
             <button
@@ -120,7 +129,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
               }}
               className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/30 flex items-center gap-1 transition-colors shrink-0 ml-3"
             >
-              <span>一键转工单</span>
+              <span>{ALARM_HANDLE_CONFIG.convertLabel}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -128,7 +137,7 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
           {/* Status selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-2">
-              更新处理状态
+              {ALARM_HANDLE_CONFIG.statusLabel}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {ALARM_HANDLE_CONFIG.selectableStatuses.map((status) => (
@@ -142,6 +151,33 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
                   }`}
                 >
                   {status}
+                </button>
+              ))}
+            </div>
+            {selectedOption && (
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                {selectedOption.status}：{selectedOption.description}
+              </p>
+            )}
+          </div>
+
+          {/* Quick remark templates */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-2">
+              {ALARM_HANDLE_CONFIG.quickRemarkLabel}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {ALARM_HANDLE_CONFIG.quickRemarks.map((template) => (
+                <button
+                  key={template}
+                  onClick={() => setRemark(template)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] border text-left transition-all ${
+                    remark === template
+                      ? 'bg-blue-600/30 border-blue-500 text-white'
+                      : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {template}
                 </button>
               ))}
             </div>
@@ -159,6 +195,9 @@ export const AlarmHandleModal: React.FC<AlarmHandleModalProps> = ({
               placeholder={ALARM_HANDLE_CONFIG.remarkPlaceholder}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
             />
+            <p className="mt-1.5 text-right text-[11px] text-slate-500">
+              {remarkProgress.filled > 0 ? `已填写 ${remark.trim().length} 字` : '尚未填写处置结论'}
+            </p>
           </div>
         </div>
 

@@ -38,6 +38,22 @@ export const HEADER_CONFIG: HeaderConfig = {
 export const ALARM_HANDLE_CONFIG: AlarmHandleConfig = {
   title: '告警事件处置确认',
   selectableStatuses: ['未确认', '处理中', '已恢复'],
+  statusOptions: [
+    { status: '未确认', description: '告警尚未确认，仍在待处置队列中等待值班员认领。' },
+    { status: '处理中', description: '已认领并正在现场排查，告警角标继续计入未恢复数。' },
+    { status: '已恢复', description: '现场已恢复正常，提交后记录恢复时间并移出未恢复统计。' },
+  ],
+  statusLabel: '更新处理状态',
+  locateLabel: '在图形组态中定位 >',
+  convertTitle: '联动故障运维工单',
+  convertDescription: '自动提取设备编号、位置及故障现象派发给对应机电维修班组',
+  convertLabel: '一键转工单',
+  quickRemarkLabel: '快捷结论（点击填入备注）',
+  quickRemarks: [
+    '现场排查正常，为瞬时波动误报，已观察无异常。',
+    '已现场处置并恢复，持续观察运行状态。',
+    '已转运维工单跟进，等待备件到场更换。',
+  ],
   remarkLabel: '处置备注与排查结论',
   remarkPlaceholder: '请输入现场工程师排查结果、消警原因或后续跟踪计划...',
   cancelLabel: '取消',

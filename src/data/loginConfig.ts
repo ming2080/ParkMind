@@ -2,7 +2,7 @@
  * 登录页配置：品牌文案、默认账号、校验口径与右侧展示内容。
  * 与 LoginView 原内联文案口径一致，页面只负责渲染与交互状态。
  */
-import type { LoginConfig } from '../types/ibms';
+import type { FormFieldConfig, LoginConfig } from '../types/ibms';
 
 export const LOGIN_CONFIG: LoginConfig = {
   systemName: '园区智能管控系统',
@@ -53,6 +53,18 @@ export const LOGIN_CONFIG: LoginConfig = {
   serviceHotlineLabel: '服务热线: ',
   serviceHotline: '010-88889999',
   forgotConfirmLabel: '我知道了',
+};
+
+/** 登录表单字段清单：与 LOGIN_CONFIG 标签/占位同源，必填进度由此推导。 */
+export const LOGIN_FORM_FIELDS: FormFieldConfig[] = [
+  { id: 'username', label: LOGIN_CONFIG.usernameLabel, placeholder: LOGIN_CONFIG.usernamePlaceholder, required: true },
+  { id: 'password', label: LOGIN_CONFIG.passwordLabel, placeholder: LOGIN_CONFIG.passwordPlaceholder, required: true },
+];
+
+export const LOGIN_FORM_TEXT = {
+  progressLabel: '必填项已填写',
+  showPasswordLabel: '显示密码',
+  hidePasswordLabel: '隐藏密码',
 };
 
 /**

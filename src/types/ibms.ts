@@ -1066,10 +1066,43 @@ export interface HeaderConfig {
   indices: HeaderIndex[];
 }
 
-// 告警处置弹窗配置（可选状态与提交文案）
+// 表单字段配置（派单/告警处置/登录共用：标签、占位与必填口径）
+export interface FormFieldConfig {
+  id: string;
+  label: string;
+  placeholder?: string;
+  required?: boolean;
+}
+
+// 表单填写进度汇总（由字段配置与当前值推导，不写死计数）
+export interface FormProgressSummary {
+  total: number;
+  filled: number;
+  requiredTotal: number;
+  requiredFilled: number;
+  missingRequiredLabels: string[];
+  percent: number; // 已填占比 0-100
+  requiredComplete: boolean;
+}
+
+// 告警处置可选状态（附状态说明，选中时在弹窗内联动展示）
+export interface AlarmStatusOption {
+  status: AlarmStatus;
+  description: string;
+}
+
+// 告警处置弹窗配置（可选状态、快捷备注与提交文案）
 export interface AlarmHandleConfig {
   title: string;
   selectableStatuses: AlarmStatus[];
+  statusOptions: AlarmStatusOption[];
+  statusLabel: string;
+  locateLabel: string;
+  convertTitle: string;
+  convertDescription: string;
+  convertLabel: string;
+  quickRemarkLabel: string;
+  quickRemarks: string[]; // 快捷处置结论，点击填入备注
   remarkLabel: string;
   remarkPlaceholder: string;
   cancelLabel: string;
