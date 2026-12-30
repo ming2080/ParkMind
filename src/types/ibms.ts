@@ -1484,3 +1484,21 @@ export interface AutomationNavSummary {
   categoryCount: number;
   itemCount: number;
 }
+
+// 图形化控制-防盗告警节点（周界点位与入侵防区共用结构）
+export interface GraphicalAlarmNode {
+  id: string;
+  code: string;
+  name: string;
+  typeId: string;
+  x: number;
+  y: number;
+}
+
+// 防区布防汇总（总数、已布防/已撤防数与布防覆盖率由节点与布防状态推导）
+export interface DefenseZoneSummary {
+  total: number;
+  armedCount: number;
+  disarmedCount: number;
+  armRate: number; // 已布防占总数百分比（整数）
+}

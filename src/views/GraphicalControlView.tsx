@@ -65,6 +65,17 @@ import {
   buildLandscapeSwitchStates,
   summarizeOutdoorLighting,
 } from '../data/outdoorLighting';
+import {
+  DEFAULT_PERIMETER_ID,
+  PERIMETER_NODES,
+  summarizePerimeter,
+} from '../data/perimeterNodes';
+import {
+  DEFAULT_INTRUSION_ID,
+  buildZoneArmState,
+  getIntrusionNodes,
+  summarizeIntrusion,
+} from '../data/intrusionNodes';
 
 interface GraphicalControlViewProps {
   devices: DeviceItem[];
@@ -107,106 +118,23 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
   });
 
   // Perimeter Alarm State & Nodes (Matching screenshot image_94a285ed.png)
-  const [selectedPerimeterId, setSelectedPerimeterId] = useState<string>('prm-02');
+  const [selectedPerimeterId, setSelectedPerimeterId] = useState<string>(DEFAULT_PERIMETER_ID);
   const [isArmed, setIsArmed] = useState<boolean>(true);
   const [armToast, setArmToast] = useState<string>('');
 
-  const perimeterNodes = [
-    { id: 'prm-01', code: 'B01_F02_003_Canner_0035', name: '周界告警01', typeId: 'DTY_Aprow', x: 54.2, y: 5.2 },
-    { id: 'prm-02', code: 'B01_F02_003_Canner_0036', name: '周界告警02', typeId: 'DTY_Aprow', x: 65.1, y: 12.1 },
-    { id: 'prm-03', code: 'B01_F02_003_Canner_0037', name: '周界告警03', typeId: 'DTY_Aprow', x: 77.2, y: 20.8 },
-    { id: 'prm-04', code: 'B01_F02_003_Canner_0038', name: '周界告警04', typeId: 'DTY_Aprow', x: 95.2, y: 31.2 },
-    { id: 'prm-05', code: 'B01_F02_003_Canner_0039', name: '周界告警05', typeId: 'DTY_Aprow', x: 78.4, y: 47.5 },
-    { id: 'prm-06', code: 'B01_F02_003_Canner_0040', name: '周界告警06', typeId: 'DTY_Aprow', x: 58.5, y: 68.2 },
-    { id: 'prm-07', code: 'B01_F02_003_Canner_0041', name: '周界告警07', typeId: 'DTY_Aprow', x: 34.3, y: 89.5 },
-    { id: 'prm-08', code: 'B01_F02_003_Canner_0042', name: '周界告警08', typeId: 'DTY_Aprow', x: 22.8, y: 66.2 },
-    { id: 'prm-09', code: 'B01_F02_003_Canner_0043', name: '周界告警09', typeId: 'DTY_Aprow', x: 12.8, y: 44.0 },
-    { id: 'prm-10', code: 'B01_F02_003_Canner_0044', name: '周界告警10', typeId: 'DTY_Aprow', x: 5.5, y: 29.1 },
-    { id: 'prm-11', code: 'B01_F02_003_Canner_0045', name: '周界告警11', typeId: 'DTY_Aprow', x: 25.1, y: 19.2 },
-    { id: 'prm-12', code: 'B01_F02_003_Canner_0046', name: '周界告警12', typeId: 'DTY_Aprow', x: 41.8, y: 12.0 },
-  ];
+  const perimeterNodes = PERIMETER_NODES;
+  const perimeterSummary = summarizePerimeter(isArmed);
 
   const activePerimeter = perimeterNodes.find(p => p.id === selectedPerimeterId) || perimeterNodes[1];
 
   // Intrusion Alarm State & Nodes (Matching screenshot image_a3509e1b.png)
-  const [selectedIntrusionId, setSelectedIntrusionId] = useState<string>('int-01');
-  const [zoneArmState, setZoneArmState] = useState<Record<string, boolean>>({
-    'int-01': true,
-    'int-02': true,
-    'int-03': true,
-    'int-04': true,
-    'int-05': true,
-    'int-06': true,
-    'int-07': true,
-  });
+  const [selectedIntrusionId, setSelectedIntrusionId] = useState<string>(DEFAULT_INTRUSION_ID);
+  const [zoneArmState, setZoneArmState] = useState<Record<string, boolean>>(buildZoneArmState);
 
-  // Intrusion Alarm Nodes dynamically generated per building & floor
-  const getIntrusionNodes = (building: string, floor: string) => {
-    const floorNum = parseInt(floor.replace(/\D/g, '')) || (floor === 'B1' ? 1 : floor === 'B2' ? 2 : 1);
-    const bldgNum = parseInt(building.replace(/\D/g, '')) || 1;
-
-    // Base coordinates for 7 defense zones
-    const baseCoords = [
-      { id: 'int-01', nameSuffix: '防区告警01', codeSuffix: '0037', basePx: 66.5, basePy: 15.2 },
-      { id: 'int-02', nameSuffix: '防区告警02', codeSuffix: '0038', basePx: 60.2, basePy: 26.5 },
-      { id: 'int-03', nameSuffix: '防区告警03', codeSuffix: '0039', basePx: 28.5, basePy: 21.3 },
-      { id: 'int-04', nameSuffix: '防区告警04', codeSuffix: '0040', basePx: 20.4, basePy: 50.1 },
-      { id: 'int-05', nameSuffix: '防区告警05', codeSuffix: '0041', basePx: 33.1, basePy: 30.2 },
-      { id: 'int-06', nameSuffix: '防区告警06', codeSuffix: '0042', basePx: 38.2, basePy: 36.5 },
-      { id: 'int-07', nameSuffix: '防区告警07', codeSuffix: '0043', basePx: 33.0, basePy: 78.5 },
-    ];
-
-    // Completely distinct coordinate layouts per floor (1层 through 9层)
-    const floorOffsets = [
-      // 1层 - Ground Floor (Lobby & Entrance Defense)
-      [ { dx: 0, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 }, { dx: 0, dy: 0 } ],
-      // 2层 - Office North & East wings
-      [ { dx: -14, dy: 7 }, { dx: 8, dy: 6 }, { dx: 14, dy: 10 }, { dx: 12, dy: -12 }, { dx: -6, dy: 12 }, { dx: 10, dy: 8 }, { dx: 26, dy: -34 } ],
-      // 3层 - Server & Network Core wings
-      [ { dx: -22, dy: 4 }, { dx: -10, dy: 16 }, { dx: 24, dy: 6 }, { dx: 16, dy: -8 }, { dx: 12, dy: -6 }, { dx: -14, dy: 12 }, { dx: 38, dy: -42 } ],
-      // 4层 - Open Plan Engineering
-      [ { dx: 6, dy: 18 }, { dx: -16, dy: 8 }, { dx: 8, dy: 18 }, { dx: 22, dy: -14 }, { dx: -10, dy: 14 }, { dx: 16, dy: -4 }, { dx: 18, dy: -36 } ],
-      // 5层 - Conference & Management
-      [ { dx: -14, dy: 6 }, { dx: 12, dy: -6 }, { dx: 18, dy: 14 }, { dx: 8, dy: -10 }, { dx: -12, dy: 8 }, { dx: 6, dy: 14 }, { dx: 30, dy: -40 } ],
-      // 6层 - Research & Innovation Lab
-      [ { dx: 8, dy: 12 }, { dx: -12, dy: 16 }, { dx: -6, dy: 12 }, { dx: 18, dy: -12 }, { dx: 16, dy: -8 }, { dx: -8, dy: 10 }, { dx: 14, dy: -34 } ],
-      // 7层 - Financial & HR Archive
-      [ { dx: -10, dy: 16 }, { dx: 14, dy: -4 }, { dx: 12, dy: 16 }, { dx: 6, dy: -14 }, { dx: -8, dy: 14 }, { dx: 12, dy: -6 }, { dx: 26, dy: -38 } ],
-      // 8层 - Executive & Boardroom
-      [ { dx: 12, dy: 8 }, { dx: -18, dy: 8 }, { dx: 16, dy: 8 }, { dx: 24, dy: -14 }, { dx: -14, dy: 10 }, { dx: 8, dy: 16 }, { dx: 34, dy: -44 } ],
-      // 9层 - Penthouse Command Center
-      [ { dx: -16, dy: 12 }, { dx: 10, dy: -4 }, { dx: 22, dy: 12 }, { dx: 14, dy: -18 }, { dx: 8, dy: 12 }, { dx: -12, dy: 8 }, { dx: 20, dy: -36 } ],
-    ];
-
-    const offsetPattern = floorOffsets[Math.abs(floorNum - 1) % floorOffsets.length];
-    const bldgShiftX = (bldgNum - 1) * 3;
-    const bldgShiftY = (bldgNum - 1) * 2;
-
-    return baseCoords.map((item, idx) => {
-      const codeFloor = String(floorNum).padStart(2, '0');
-      const codeBldg = String(bldgNum).padStart(2, '0');
-      const { dx, dy } = offsetPattern[idx];
-
-      let posX = item.basePx + dx + bldgShiftX;
-      let posY = item.basePy + dy + bldgShiftY;
-
-      // Keep within valid indoor floor bounds; floors > 1 have no parking area below y=60
-      posX = Math.max(16, Math.min(84, posX));
-      posY = Math.max(14, Math.min(floorNum > 1 ? 56 : 82, posY));
-
-      return {
-        id: item.id,
-        code: `B${codeBldg}_F${codeFloor}_003_Canner_${item.codeSuffix}`,
-        name: `${building}${floor}${item.nameSuffix}`,
-        typeId: 'DTY_SPGASY',
-        x: Number(posX.toFixed(1)),
-        y: Number(posY.toFixed(1)),
-      };
-    });
-  };
-
+  // 入侵防区节点按楼栋/楼层生成（数据见 ../data/intrusionNodes）
   const intrusionNodes = getIntrusionNodes(activeBuilding, activeFloor);
   const activeIntrusion = intrusionNodes.find(i => i.id === selectedIntrusionId) || intrusionNodes[0];
+  const intrusionSummary = summarizeIntrusion(intrusionNodes, zoneArmState);
 
   // 1. Pedestrian Speed Gate / Turnstile Nodes (人行道闸，数据见 ../data/turnstiles)
   const currentTurnstileNodes = getTurnstileNodes(activeBuilding, activeFloor);
@@ -4923,7 +4851,7 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
               <div className="p-3.5 space-y-3 text-xs font-mono bg-[#05112c]/80">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">设备类型ID:</span>
-                  <span className="text-cyan-300 font-bold">DTY_SPGASY</span>
+                  <span className="text-cyan-300 font-bold">{activeIntrusion.typeId}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
@@ -4952,12 +4880,17 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
 
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">防区状态:</span>
-                  <span className="text-cyan-300 font-bold font-mono">0</span>
+                  <span className="text-cyan-300 font-bold font-mono">{zoneArmState[activeIntrusion.id] ? '已布防' : '已撤防'}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">运行状态:</span>
                   <span className="text-cyan-300 font-bold font-mono">1</span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400 font-sans">本层防区布防:</span>
+                  <span className="text-cyan-300 font-bold font-mono">{intrusionSummary.armedCount}/{intrusionSummary.total}（{intrusionSummary.armRate}%）</span>
                 </div>
               </div>
 
@@ -5052,6 +4985,9 @@ export const GraphicalControlView: React.FC<GraphicalControlViewProps> = ({
                     </div>
                     <div className="text-slate-400 text-[10px] tracking-tight">
                       当前选中防区点位: {activePerimeter.name}
+                    </div>
+                    <div className="text-slate-400 text-[10px] tracking-tight">
+                      周界点位布防: {perimeterSummary.armedCount}/{perimeterSummary.total}（{perimeterSummary.armRate}%）
                     </div>
                   </div>
                 </div>
