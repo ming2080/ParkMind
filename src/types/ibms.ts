@@ -1502,3 +1502,49 @@ export interface DefenseZoneSummary {
   disarmedCount: number;
   armRate: number; // 已布防占总数百分比（整数）
 }
+
+// 系统管理侧栏菜单分组（图标以键标识，页面映射为图标组件）
+export interface SystemMenuSection {
+  title: string;
+  icon: 'cpu' | 'map' | 'shieldAlert' | 'users' | 'shieldCheck';
+  submenus: string[];
+}
+
+// 系统管理-设备列表左侧设备大类树节点（图标以键标识）
+export interface DeviceSubsystemNode {
+  subsystem: string;
+  icon: 'video' | 'shield' | 'doorClosed' | 'car' | 'wind' | 'sun' | 'thermometer' | 'cpu' | 'droplets' | 'zap';
+  categories: string[];
+}
+
+// 系统管理导航汇总（菜单分组/子菜单与设备子系统/分类数由配置推导）
+export interface SystemNavSummary {
+  sectionCount: number;
+  submenuCount: number;
+  subsystemCount: number;
+  categoryCount: number;
+}
+
+// 系统管理-设备列表单台设备
+export interface SystemDevice {
+  id: string;
+  category: string;
+  seq: number;
+  code: string;
+  name: string;
+  building: string;
+  floor: string;
+  location: string;
+  brand: string;
+  ip: string;
+  status: string;
+}
+
+// 当前分类设备汇总（总数、在线/离线/故障数与在线率由清单推导）
+export interface SystemDeviceSummary {
+  total: number;
+  onlineCount: number;
+  offlineCount: number;
+  faultCount: number;
+  onlineRate: number; // 在线占总数百分比（整数）
+}
